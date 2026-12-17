@@ -1,7 +1,7 @@
 // Settings Jin can change without touching the app code.
 window.APP_CONFIG = {
   // Kit (ConvertKit) form ID. Empty = the email prompt is not shown at all.
-  KIT_FORM_ID: "",
+  KIT_FORM_ID: "10347278",
   // true = learners must leave an email before reviewing; false = they can choose "Not now".
   EMAIL_REQUIRED: false,
   // Link to the study group (Telegram / Discord / WhatsApp ...). Empty = hide the button.
