@@ -1,0 +1,408 @@
+(function () {
+  'use strict';
+  const CFG = window.APP_CONFIG;
+  const F = window.FSRS;
+  const STORE_KEY = 'hsk-scene-words-v1';
+  const scheduler = F.fsrs(F.generatorParameters({ request_retention: CFG.RETENTION, enable_fuzz: true }));
+  const $app = document.getElementById('app');
+  const PLAY_ICON = '<svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg>';
+
+  let DATA = null;          // { scenes: [...] }
+  let WORDS = {};           // id -> word (with sceneId)
+  let state = load();
+  let session = null;       // current review session
+
+  // ---------- storage ----------
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
+      s.cards = s.cards || {}; s.days = s.days || {}; s.started = s.started || {};
+      for (const id in s.cards) reviveCard(s.cards[id]);
+      return s;
+    } catch (e) { return { cards: {}, days: {}, started: {} }; }
+  }
+  function reviveCard(c) {
+    c.due = new Date(c.due);
+    if (c.last_review) c.last_review = new Date(c.last_review);
+    return c;
+  }
+  function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+  // ---------- helpers ----------
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const todayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function toast(msg) {
+    const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 2400);
+  }
+
+  let audio = null, playingBtn = null;
+  function play(src, btn) {
+    if (audio) { audio.pause(); }
+    if (playingBtn) playingBtn.classList.remove('playing');
+    audio = new Audio(src); playingBtn = btn || null;
+    if (btn) btn.classList.add('playing');
+    audio.onended = audio.onerror = () => { if (btn) btn.classList.remove('playing'); };
+    audio.play().catch(() => { if (btn) btn.classList.remove('playing'); });
+  }
+  const wordAudio = id => 'audio/' + id + '.mp3';
+  const exAudio = id => 'audio/' + id + '-ex.mp3';
+  const playBtn = (src, label) => `<button class="play" data-src="${src}" aria-label="${esc(label)}">${PLAY_ICON}</button>`;
+
+  function dueCards(now = new Date()) {
+    return Object.keys(state.cards).filter(id => WORDS[id] && state.cards[id].due <= now)
+      .sort((a, b) => state.cards[a].due - state.cards[b].due);
+  }
+  function learnedCount() { return Object.values(state.cards).filter(c => c.reps > 0).length; }
+  function streak() {
+    let n = 0; const d = new Date();
+    if (!state.days[todayKey(d)]) d.setDate(d.getDate() - 1);
+    while (state.days[todayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function sceneProgress(scene) {
+    const ids = scene.words.map(w => w.id);
+    return ids.filter(id => state.cards[id] && state.cards[id].reps > 0).length;
+  }
+  function updateTop() {
+    const n = dueCards().length;
+    document.getElementById('topReview').innerHTML = 'Review' + (n ? `<span class="count">${n}</span>` : '');
+  }
+
+  // ---------- views ----------
+  function viewHome() {
+    const due = dueCards().length, learned = learnedCount(), st = streak();
+    const started = Object.keys(state.cards).length;
+    $app.innerHTML = `
+      <section class="hero">
+        <div class="eyebrow">HSK 1 · 300 words · 12 scenes</div>
+        <h1>Learn Chinese words<br>where they live.</h1>
+        <p>Every word sits inside an everyday scene. Look at the picture, hear it in Alice-Jin's voice, read it in a real sentence, then let smart review bring it back right before you forget.</p>
+        <div class="stats">
+          <div class="stat"><b>${learned}</b><span>words learned</span></div>
+          <div class="stat"><b>${due}</b><span>due today</span></div>
+          <div class="stat"><b>${st}</b><span>day streak</span></div>
+        </div>
+        <div class="cta-row">
+          ${started ? `<a class="btn btn-primary" href="#/review">${due ? `Review ${due} word${due > 1 ? 's' : ''}` : 'Nothing due — see you later'}</a>`
+                    : `<a class="btn btn-primary" href="#/scene/s01">Start with Scene 1</a>`}
+          ${CFG.COMMUNITY_URL ? `<a class="btn btn-ghost" href="${esc(CFG.COMMUNITY_URL)}" target="_blank" rel="noopener">Join the study group</a>` : ''}
+        </div>
+        ${started ? '' : '<p class="hint">Free. No sign-up. Your progress stays on this device.</p>'}
+      </section>
+      <h2 class="section-title">Choose a scene</h2>
+      <div class="scenes">
+        ${DATA.scenes.map((s, i) => {
+          const p = sceneProgress(s), n = s.words.length;
+          return `<a class="scene-card" href="#/scene/${s.id}">
+            <img src="${s.image}" alt="${esc(s.en)} illustration" loading="lazy">
+            <div class="meta">
+              <div class="num">${s.id === 'grammar' ? 'TOOLBOX' : 'SCENE ' + String(i + 1).padStart(2, '0')}</div>
+              <div class="zh">${esc(s.zh)}</div>
+              <div class="en">${esc(s.en)}</div>
+              <div class="bar"><i style="width:${Math.round(p / n * 100)}%"></i></div>
+              <div class="bar-label">${p} / ${n} learned</div>
+            </div></a>`;
+        }).join('')}
+      </div>`;
+  }
+
+  function viewScene(id) {
+    const s = DATA.scenes.find(x => x.id === id);
+    if (!s) return viewHome();
+    const idx = DATA.scenes.indexOf(s);
+    const inReview = s.words.every(w => state.cards[w.id]);
+    $app.innerHTML = `
+      <a class="back" href="#/">← All scenes</a>
+      <div class="scene-head">
+        <img src="${s.image}" alt="${esc(s.en)} illustration">
+        <div>
+          <div class="eyebrow">${s.id === 'grammar' ? 'Grammar toolbox' : 'Scene ' + String(idx + 1).padStart(2, '0')}</div>
+          <h1>${esc(s.zh)}</h1>
+          <div class="en">${esc(s.en)}</div>
+          <p class="count">${s.words.length} words · tap a word to see it in a sentence</p>
+          ${inReview ? `<a class="btn btn-dark" href="#/review">In your review ✓ Go review</a>`
+                     : `<button class="btn btn-primary" id="addScene">Add these ${s.words.length} words to my review</button>`}
+        </div>
+      </div>
+      <div class="words">
+        ${s.words.map(w => {
+          const c = state.cards[w.id];
+          const tag = !c ? '' : c.reps > 0 ? 'learned' : 'to learn';
+          return `<div class="word" data-id="${w.id}">
+            <div class="word-row" role="button" tabindex="0">
+              ${playBtn(wordAudio(w.id), 'Play ' + w.word)}
+              <div><div class="w-zh">${esc(w.word)}</div><div class="w-py">${esc(w.pinyin)}</div></div>
+              <div class="w-en"><span class="pos">${esc(w.pos)}</span>${esc(w.en)}</div>
+              <div class="w-state">${tag}</div>
+            </div>
+            <div class="word-detail">
+              <div class="ex">${playBtn(exAudio(w.id), 'Play example')}
+                <div><div class="ex-zh">${esc(w.ex_zh)}</div><div class="ex-py">${esc(w.ex_py)}</div><div class="ex-en">${esc(w.ex_en)}</div></div>
+              </div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="cta-row" style="margin-top:24px">
+        ${idx > 0 ? `<a class="btn btn-ghost" href="#/scene/${DATA.scenes[idx - 1].id}">← ${esc(DATA.scenes[idx - 1].en)}</a>` : ''}
+        ${idx < DATA.scenes.length - 1 ? `<a class="btn btn-ghost" href="#/scene/${DATA.scenes[idx + 1].id}">${esc(DATA.scenes[idx + 1].en)} →</a>` : ''}
+      </div>`;
+    const add = document.getElementById('addScene');
+    if (add) add.onclick = () => {
+      const now = new Date();
+      s.words.forEach(w => { if (!state.cards[w.id]) state.cards[w.id] = F.createEmptyCard(now); });
+      state.started[s.id] = true; save(); updateTop();
+      location.hash = '#/review';
+    };
+    $app.querySelectorAll('.word-row').forEach(row => {
+      const toggle = e => { if (e.target.closest('.play')) return; row.parentElement.classList.toggle('open'); };
+      row.onclick = toggle;
+      row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } };
+    });
+  }
+
+  // ---------- email ----------
+  function needEmail() { return !!CFG.KIT_FORM_ID && !state.email && !(state.emailSkipped && !CFG.EMAIL_REQUIRED); }
+  function askEmail(next) {
+    const m = document.getElementById('modal');
+    m.innerHTML = `<form class="dialog" id="emailForm">
+      <h2>Save your progress</h2>
+      <p>Leave your email and Alice-Jin will send you a short weekly reminder to review — plus new scenes when they're ready. No spam, unsubscribe any time.</p>
+      <input type="email" id="emailInput" placeholder="you@example.com" autocomplete="email" required>
+      <div class="err" id="emailErr"></div>
+      <button class="btn btn-primary" type="submit">Start reviewing</button>
+      ${CFG.EMAIL_REQUIRED ? '' : '<button class="linkbtn later" type="button" id="emailLater">Not now</button>'}
+    </form>`;
+    m.hidden = false;
+    document.getElementById('emailInput').focus();
+    document.getElementById('emailForm').onsubmit = async e => {
+      e.preventDefault();
+      const email = document.getElementById('emailInput').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { document.getElementById('emailErr').textContent = 'Please check your email address.'; return; }
+      state.email = email; save();
+      if (CFG.KIT_FORM_ID) {
+        const fd = new FormData(); fd.append('email_address', email);
+        fetch('https://app.kit.com/forms/' + encodeURIComponent(CFG.KIT_FORM_ID) + '/subscriptions', { method: 'POST', body: fd, mode: 'no-cors' }).catch(() => {});
+      }
+      m.hidden = true; toast('Thanks! Check your inbox to confirm.'); next();
+    };
+    const later = document.getElementById('emailLater');
+    if (later) later.onclick = () => { state.emailSkipped = true; save(); m.hidden = true; next(); };
+  }
+
+  // ---------- review ----------
+  function startSession() {
+    const ids = dueCards().slice(0, CFG.SESSION_SIZE);
+    session = { queue: ids.map(id => ({ id })), total: ids.length, done: 0, correct: 0 };
+  }
+  function viewReview() {
+    if (!Object.keys(state.cards).length) {
+      $app.innerHTML = `<div class="empty"><p>You haven't added any words yet.</p><a class="btn btn-primary" href="#/scene/s01">Start with Scene 1</a></div>`;
+      return;
+    }
+    if (needEmail()) { $app.innerHTML = ''; return askEmail(viewReview); }
+    if (!session || (!session.queue.length && session.finished)) startSession();
+    if (!session.total) {
+      const next = Object.values(state.cards).reduce((a, c) => (!a || c.due < a) ? c.due : a, null);
+      $app.innerHTML = `<div class="empty"><p>All caught up! Nothing to review right now.</p>
+        ${next ? `<p>Next review: ${next.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</p>` : ''}
+        <a class="btn btn-ghost" href="#/">Add another scene</a></div>`;
+      return;
+    }
+    nextQuestion();
+  }
+
+  function sceneOf(id) { return DATA.scenes.find(s => s.id === WORDS[id].sceneId); }
+  function distractors(id, n, field) {
+    const w = WORDS[id], scene = sceneOf(id);
+    let pool = scene.words.filter(x => x.id !== id && x[field] !== w[field]);
+    if (pool.length < n) pool = pool.concat(Object.values(WORDS).filter(x => x.sceneId !== w.sceneId && x[field] !== w[field]));
+    const seen = new Set([w[field]]); const out = [];
+    for (const x of shuffle(pool.slice())) { if (!seen.has(x[field])) { seen.add(x[field]); out.push(x); } if (out.length === n) break; }
+    return out;
+  }
+
+  function nextQuestion() {
+    if (!session.queue.length) return finish();
+    const item = session.queue[0];
+    const w = WORDS[item.id], c = state.cards[item.id], scene = sceneOf(item.id);
+    const types = ['recall'];
+    if (c.reps > 0) { types.push('listen'); if (w.ex_zh.includes(w.word)) types.push('cloze'); }
+    const type = item.type || types[Math.floor(Math.random() * types.length)];
+    item.type = type;
+    const head = `<div class="progress"><span>${session.done} / ${session.total}</span><div class="bar"><i style="width:${session.done / session.total * 100}%"></i></div><a class="back" href="#/">Exit</a></div>`;
+    const thumb = `<img class="thumb" src="${scene.image}" alt=""><div class="scene-tag">${esc(scene.zh)} · ${esc(scene.en)}</div>`;
+    const answer = `<div class="answer">
+        <div style="display:flex;gap:10px;align-items:center">${playBtn(wordAudio(w.id), 'Play word')}
+          <div><span class="w-zh">${esc(w.word)}</span> <span class="w-py">${esc(w.pinyin)}</span><div class="w-en"><span class="pos">${esc(w.pos)}</span>${esc(w.en)}</div></div></div>
+        <div class="ex" style="margin-top:10px">${playBtn(exAudio(w.id), 'Play example')}
+          <div><div class="ex-zh">${esc(w.ex_zh)}</div><div class="ex-py">${esc(w.ex_py)}</div><div class="ex-en">${esc(w.ex_en)}</div></div></div>
+      </div>`;
+
+    if (type === 'recall') {
+      const isNew = c.reps === 0;
+      $app.innerHTML = `<div class="review">${head}<div class="qcard">${thumb}
+        <div class="q-prompt">${isNew ? 'New word — look, listen, then rate how well you know it' : 'Do you remember what this means?'}</div>
+        <div class="big-zh">${esc(w.word)}</div>
+        <div id="reveal">${isNew ? '' : `<button class="btn btn-dark" id="showBtn" style="margin-top:14px">Show answer</button>`}</div>
+        <div id="ans" ${isNew ? '' : 'hidden'}>${answer}${rateButtons(c)}</div>
+      </div></div>`;
+      play(wordAudio(w.id));
+      const show = document.getElementById('showBtn');
+      if (show) show.onclick = () => { document.getElementById('reveal').hidden = true; document.getElementById('ans').hidden = false; };
+      $app.querySelectorAll('.rate').forEach(b => b.onclick = () => grade(item, Number(b.dataset.r)));
+    } else {
+      const field = 'word';
+      const opts = shuffle([w].concat(distractors(item.id, 3, field)));
+      const prompt = type === 'listen'
+        ? `<div class="q-prompt">Listen. Which word do you hear?</div><button class="play" style="width:72px;height:72px;margin:10px auto" id="bigPlay">${PLAY_ICON}</button>`
+        : `<div class="q-prompt">Fill in the blank</div><div class="cloze">${esc(w.ex_zh).split(esc(w.word)).join('<u>&nbsp;</u>')}</div><div class="ex-en">${esc(w.ex_en)}</div>`;
+      $app.innerHTML = `<div class="review">${head}<div class="qcard">${thumb}${prompt}
+        <div class="choices">${opts.map(o => `<button class="choice" data-id="${o.id}">${esc(o.word)}</button>`).join('')}</div>
+        <div id="after" hidden></div></div></div>`;
+      if (type === 'listen') {
+        const bp = document.getElementById('bigPlay');
+        bp.onclick = () => play(wordAudio(w.id), bp); play(wordAudio(w.id), bp);
+      }
+      $app.querySelectorAll('.choice').forEach(b => b.onclick = () => {
+        if (item.answered) return; item.answered = true;
+        const ok = b.dataset.id === w.id;
+        b.classList.add(ok ? 'right' : 'wrong');
+        $app.querySelector(`.choice[data-id="${w.id}"]`).classList.add('right');
+        const after = document.getElementById('after');
+        after.innerHTML = answer + `<button class="btn btn-dark" id="nextBtn" style="margin-top:16px">Next</button>`;
+        after.hidden = false;
+        play(ok ? exAudio(w.id) : wordAudio(w.id));
+        document.getElementById('nextBtn').onclick = () => grade(item, ok ? F.Rating.Good : F.Rating.Again);
+      });
+    }
+  }
+
+  function rateButtons(c) {
+    const now = new Date();
+    const prev = scheduler.repeat(c, now);
+    const label = r => humanInterval(prev[r].card.due - now);
+    return `<div class="rates">
+      <button class="rate again" data-r="${F.Rating.Again}">Again<small>${label(F.Rating.Again)}</small></button>
+      <button class="rate" data-r="${F.Rating.Hard}">Hard<small>${label(F.Rating.Hard)}</small></button>
+      <button class="rate" data-r="${F.Rating.Good}">Good<small>${label(F.Rating.Good)}</small></button>
+      <button class="rate" data-r="${F.Rating.Easy}">Easy<small>${label(F.Rating.Easy)}</small></button></div>`;
+  }
+  function humanInterval(ms) {
+    const m = Math.round(ms / 60000);
+    if (m < 60) return Math.max(1, m) + ' min';
+    const h = Math.round(m / 60); if (h < 24) return h + ' h';
+    const d = Math.round(h / 24); if (d < 31) return d + ' d';
+    return Math.round(d / 30) + ' mo';
+  }
+
+  function grade(item, rating) {
+    const now = new Date();
+    const res = scheduler.next(state.cards[item.id], now, rating);
+    state.cards[item.id] = res.card;
+    const day = state.days[todayKey()] || (state.days[todayKey()] = { reviews: 0, words: [] });
+    day.reviews++; if (!day.words.includes(item.id)) day.words.push(item.id);
+    save(); updateTop();
+    session.queue.shift();
+    if (rating === F.Rating.Again) {
+      // see it again later in this session
+      session.queue.splice(Math.min(3, session.queue.length), 0, { id: item.id, type: 'recall' });
+    } else { session.done++; if (rating >= F.Rating.Good) session.correct++; }
+    nextQuestion();
+  }
+
+  function finish() {
+    session.finished = true;
+    const st = streak(), learned = learnedCount();
+    const today = (state.days[todayKey()] || { words: [] }).words.length;
+    $app.innerHTML = `<div class="review done center">
+      <h1>Well done!</h1>
+      <p>${session.total} card${session.total > 1 ? 's' : ''} reviewed · ${today} word${today === 1 ? '' : 's'} today · ${st}-day streak</p>
+      <img class="share-preview" id="sharePreview" alt="Your progress card">
+      <div class="cta-row">
+        <button class="btn btn-primary" id="shareBtn">Share my progress</button>
+        ${CFG.COMMUNITY_URL ? `<a class="btn btn-ghost" href="${esc(CFG.COMMUNITY_URL)}" target="_blank" rel="noopener">Join the study group</a>` : ''}
+        <a class="btn btn-ghost" href="#/">Back to scenes</a>
+      </div></div>`;
+    const lastScene = sceneOf(Object.keys(state.cards).sort((a, b) => (state.cards[b].last_review || 0) - (state.cards[a].last_review || 0))[0]);
+    makeShareCard(lastScene, st, learned, today).then(blob => {
+      const url = URL.createObjectURL(blob);
+      document.getElementById('sharePreview').src = url;
+      document.getElementById('shareBtn').onclick = async () => {
+        const file = new File([blob], 'hsk1-progress.png', { type: 'image/png' });
+        const text = `Day ${st} of learning Chinese with Alice-Jin — ${learned}/300 HSK 1 words. ${location.origin}${location.pathname}`;
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], text }); } catch (e) {}
+        } else {
+          const a = document.createElement('a'); a.href = url; a.download = 'hsk1-progress.png'; a.click();
+          toast('Image saved — share it anywhere!');
+        }
+      };
+    });
+  }
+
+  function makeShareCard(scene, st, learned, today) {
+    return new Promise(resolve => {
+      const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#FBF8F3'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#FFFFFF'; g.fillRect(60, 60, W - 120, H - 120);
+      const img = new Image();
+      img.onload = img.onerror = () => {
+        if (img.naturalWidth) g.drawImage(img, 240, 120, 600, 600);
+        g.textAlign = 'center';
+        g.fillStyle = '#C0392B'; g.font = '500 30px "EB Garamond", Georgia, serif';
+        g.fillText('H S K   1   ·   S C E N E S', W / 2, 790);
+        g.fillStyle = '#1A0E06'; g.font = 'italic 500 96px "EB Garamond", Georgia, serif';
+        g.fillText(`Day ${st}`, W / 2, 900);
+        g.font = '600 46px "Noto Serif SC", serif';
+        g.fillText(`${learned} / 300 words learned`, W / 2, 985);
+        g.fillStyle = '#8A6A50'; g.font = '36px "Noto Serif SC", serif';
+        g.fillText(today ? `今天复习了 ${today} 个词` : '每天一点点', W / 2, 1050);
+        g.fillStyle = '#B09070'; g.font = 'italic 34px "EB Garamond", Georgia, serif';
+        g.fillText('Learning Chinese with Alice-Jin', W / 2, 1160);
+        g.font = '28px -apple-system, sans-serif';
+        g.fillText(location.host + location.pathname.replace(/index\.html$/, ''), W / 2, 1210);
+        cv.toBlob(resolve, 'image/png');
+      };
+      img.src = scene ? scene.image : '';
+    });
+  }
+
+  // ---------- backup ----------
+  document.getElementById('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hsk1-progress-' + todayKey() + '.json'; a.click();
+  };
+  document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+  document.getElementById('importFile').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => {
+      const s = JSON.parse(t); if (!s.cards) throw new Error('bad file');
+      localStorage.setItem(STORE_KEY, JSON.stringify(s)); state = load(); session = null; route(); updateTop(); toast('Progress restored');
+    }).catch(() => toast('That file could not be read'));
+  };
+  document.getElementById('bookLink').href = CFG.BOOK_URL;
+
+  // ---------- routing ----------
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.play[data-src]');
+    if (b) { e.stopPropagation(); play(b.dataset.src, b); }
+  });
+  function route() {
+    const h = location.hash.replace(/^#\/?/, '');
+    window.scrollTo(0, 0);
+    if (h.startsWith('scene/')) viewScene(h.slice(6));
+    else if (h === 'review') viewReview();
+    else viewHome();
+  }
+  window.addEventListener('hashchange', () => { if (location.hash !== '#/review') session = null; route(); });
+
+  fetch('data/hsk1.json').then(r => r.json()).then(d => {
+    DATA = d;
+    d.scenes.forEach(s => s.words.forEach(w => { w.sceneId = s.id; WORDS[w.id] = w; }));
+    updateTop(); route();
+  });
+})();

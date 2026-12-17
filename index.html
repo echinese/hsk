@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HSK 1 in Scenes · Learn Chinese words with Alice-Jin</title>
+<meta name="description" content="Learn all 300 HSK 1 words through 12 everyday scenes. Illustrations, Alice-Jin's voice, example sentences and smart review. Free, no sign-up.">
+<meta name="theme-color" content="#FBF8F3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a href="#/" class="brand"><span class="brand-zh">场景学词</span><span class="brand-en">HSK 1 in Scenes</span></a>
+  <a href="#/review" class="top-review" id="topReview">Review</a>
+</header>
+<main id="app" aria-live="polite"></main>
+<footer class="foot">
+  <p>Words, sentences and illustrations come from Alice-Jin's <a id="bookLink" href="#" target="_blank" rel="noopener">HSK 1 Vocabulary Guide</a>.
+  All audio is Alice-Jin's voice. Most clips are recreated with AI from real recordings.</p>
+  <p>Your progress stays on this device. <button class="linkbtn" id="exportBtn">Back up progress</button> · <button class="linkbtn" id="importBtn">Restore</button></p>
+  <p class="small">Review scheduling: FSRS via <a href="https://github.com/open-spaced-repetition/ts-fsrs" target="_blank" rel="noopener">ts-fsrs</a> (MIT).</p>
+  <input type="file" id="importFile" accept="application/json" hidden>
+</footer>
+<div id="modal" class="modal" hidden></div>
+<script src="config.js"></script>
+<script src="vendor/ts-fsrs.umd.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
