@@ -9,9 +9,9 @@ window.APP_CONFIG = {
   // Link to the HSK 1 vocabulary guide on Etsy.
   BOOK_URL: "https://effortlesschinese.etsy.com",
   // WeChat QR image for the study group (e.g. "img/wechat-qr.png"). Empty = hide it.
-  WECHAT_QR: "",
+  WECHAT_QR: "img/wechat-qr.jpg",
   // Small line under the QR, e.g. "Add me and say HSK — I'll invite you to the group."
-  WECHAT_NOTE: "",
+  WECHAT_NOTE: "Add me and say \"HSK\" — I'll invite you to the study group.",
   // Email shown as "Contact me" in the footer. Empty = hide it.
   CONTACT_EMAIL: "effortless.chinese26@gmail.com",
   // Link to the YouTube channel.
