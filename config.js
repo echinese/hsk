@@ -8,6 +8,8 @@ window.APP_CONFIG = {
   COMMUNITY_URL: "",
   // Link to the HSK 1 vocabulary guide on Etsy.
   BOOK_URL: "https://effortlesschinese.etsy.com",
+  // Email shown as "Contact me" in the footer. Empty = hide it.
+  CONTACT_EMAIL: "effortless.chinese26@gmail.com",
   // Link to the YouTube channel.
   CHANNEL_URL: "",
   // How many cards one review session shows at most.

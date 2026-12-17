@@ -523,6 +523,12 @@
     }).catch(() => toast('That file could not be read'));
   };
   document.getElementById('bookLink').href = CFG.BOOK_URL;
+  if (CFG.CONTACT_EMAIL) {
+    const cl = document.getElementById('contactLink');
+    cl.href = 'mailto:' + CFG.CONTACT_EMAIL + '?subject=' + encodeURIComponent('HSK 1 in Scenes');
+    cl.textContent = 'Contact me (' + CFG.CONTACT_EMAIL + ')';
+    document.getElementById('contactLine').hidden = false;
+  }
 
   // ---------- routing ----------
   document.addEventListener('click', e => {
