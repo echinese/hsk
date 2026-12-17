@@ -114,7 +114,7 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; min-height: 70
 .choice { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 8px; font-family: var(--zh); font-size: 24px; color: var(--ink); }
 .choice.right { background: var(--green-soft); border-color: var(--green); }
 .choice.wrong { background: var(--red-soft); border-color: var(--red); }
-.rates { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px; }
+.rates { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .rate { border: 1px solid var(--line); background: var(--paper); border-radius: 12px; padding: 10px 4px; font-size: 14px; color: var(--ink); }
 .rate small { display: block; color: var(--muted); font-size: 11px; }
 .rate.again { border-color: var(--red); color: var(--red); }
@@ -138,4 +138,11 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; min-height: 70
 .foot { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; border-top: 1px solid var(--line); color: var(--brown); font-size: 14px; }
 .foot .small { color: var(--muted); font-size: 12px; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--red); text-decoration: underline; font-size: inherit; }
-.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 60; }
+.toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 60; }
+.qcard.enter { animation: cardIn .28s ease-out; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.rate-hint { margin: 18px 0 0; font-size: 13px; color: var(--muted); }
+.rate { cursor: pointer; transition: background .15s, border-color .15s; }
+.rate:hover { border-color: var(--brown); background: #fff; }
+.rate:active { transform: scale(.97); }
+.rate.again:hover { border-color: var(--red); }

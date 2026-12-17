@@ -33,6 +33,7 @@
   const todayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function toast(msg) {
+    document.querySelectorAll('.toast').forEach(x => x.remove());
     const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
     document.body.appendChild(t); setTimeout(() => t.remove(), 2400);
   }
@@ -232,6 +233,7 @@
     if (c.reps > 0) { types.push('listen'); if (w.ex_zh.includes(w.word)) types.push('cloze'); }
     const type = item.type || types[Math.floor(Math.random() * types.length)];
     item.type = type;
+    window.scrollTo(0, 0);
     const head = `<div class="progress"><span>${session.done} / ${session.total}</span><div class="bar"><i style="width:${session.done / session.total * 100}%"></i></div><a class="back" href="#/">Exit</a></div>`;
     const thumb = `<img class="thumb" src="${scene.image}" alt=""><div class="scene-tag">${esc(scene.zh)} · ${esc(scene.en)}</div>`;
     const answer = `<div class="answer">
@@ -243,7 +245,7 @@
 
     if (type === 'recall') {
       const isNew = c.reps === 0;
-      $app.innerHTML = `<div class="review">${head}<div class="qcard">${thumb}
+      $app.innerHTML = `<div class="review">${head}<div class="qcard enter">${thumb}
         <div class="q-prompt">${isNew ? 'New word — look, listen, then rate how well you know it' : 'Do you remember what this means?'}</div>
         <div class="big-zh">${esc(w.word)}</div>
         <div id="reveal">${isNew ? '' : `<button class="btn btn-dark" id="showBtn" style="margin-top:14px">Show answer</button>`}</div>
@@ -259,7 +261,7 @@
       const prompt = type === 'listen'
         ? `<div class="q-prompt">Listen. Which word do you hear?</div><button class="play" style="width:72px;height:72px;margin:10px auto" id="bigPlay">${PLAY_ICON}</button>`
         : `<div class="q-prompt">Fill in the blank</div><div class="cloze">${esc(w.ex_zh).split(esc(w.word)).join('<u>&nbsp;</u>')}</div><div class="ex-en">${esc(w.ex_en)}</div>`;
-      $app.innerHTML = `<div class="review">${head}<div class="qcard">${thumb}${prompt}
+      $app.innerHTML = `<div class="review">${head}<div class="qcard enter">${thumb}${prompt}
         <div class="choices">${opts.map(o => `<button class="choice" data-id="${o.id}">${esc(o.word)}</button>`).join('')}</div>
         <div id="after" hidden></div></div></div>`;
       if (type === 'listen') {
@@ -284,7 +286,7 @@
     const now = new Date();
     const prev = scheduler.repeat(c, now);
     const label = r => humanInterval(prev[r].card.due - now);
-    return `<div class="rates">
+    return `<p class="rate-hint">How well did you know it? The word comes back after the time shown.</p><div class="rates">
       <button class="rate again" data-r="${F.Rating.Again}">Again<small>${label(F.Rating.Again)}</small></button>
       <button class="rate" data-r="${F.Rating.Hard}">Hard<small>${label(F.Rating.Hard)}</small></button>
       <button class="rate" data-r="${F.Rating.Good}">Good<small>${label(F.Rating.Good)}</small></button>
@@ -302,6 +304,7 @@
     const now = new Date();
     const res = scheduler.next(state.cards[item.id], now, rating);
     state.cards[item.id] = res.card;
+    toast(rating === F.Rating.Again ? 'You\'ll see it again in a moment' : 'Next review in ' + humanInterval(res.card.due - now));
     const day = state.days[todayKey()] || (state.days[todayKey()] = { reviews: 0, words: [] });
     day.reviews++; if (!day.words.includes(item.id)) day.words.push(item.id);
     save(); updateTop();
