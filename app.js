@@ -45,6 +45,7 @@
     if (audio) { audio.pause(); }
     if (playingBtn) playingBtn.classList.remove('playing');
     audio = new Audio(src); playingBtn = btn || null;
+    audio.preservesPitch = true; audio.playbackRate = state.speed || 1;
     if (btn) btn.classList.add('playing');
     audio.onended = audio.onerror = () => { if (btn) btn.classList.remove('playing'); };
     audio.play().catch(() => { if (btn) btn.classList.remove('playing'); });
@@ -73,6 +74,23 @@
     const ids = scene.words.map(w => w.id);
     return ids.filter(id => state.cards[id] && state.cards[id].reps > 0).length;
   }
+  // ---------- audio speed (1x / 0.8x / 0.5x), saved on this device ----------
+  const SPEEDS = [1, 0.8, 0.5];
+  function updateSpeed() {
+    const b = document.getElementById('speedBtn'); if (!b) return;
+    const v = state.speed || 1;
+    b.textContent = 'Speed ' + v + '×';
+    b.classList.toggle('slow', v < 1);
+    b.setAttribute('aria-label', 'Audio speed ' + v + 'x. Tap to change.');
+  }
+  document.getElementById('speedBtn').onclick = () => {
+    const v = state.speed || 1;
+    state.speed = SPEEDS[(SPEEDS.indexOf(v) + 1) % SPEEDS.length]; save(); updateSpeed();
+    toast(state.speed === 1 ? 'Audio at normal speed' : 'Audio at ' + state.speed + '× speed');
+    if (audio && !audio.paused) audio.playbackRate = state.speed;
+  };
+  updateSpeed();
+
   function updateTop() {
     const n = dueCards().length;
     document.getElementById('topReview').innerHTML = 'Review' + (n ? `<span class="count">${n}</span>` : '');

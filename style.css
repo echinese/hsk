@@ -175,3 +175,10 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; min-height: 70
 .dialog.center { text-align: center; }
 .dialog .qr { width: 220px; height: 220px; object-fit: contain; display: block; margin: 4px auto 14px; border-radius: 12px; background: #fff; }
 .dialog .small { font-size: 13px; color: var(--muted); }
+
+/* Audio speed toggle in the top bar */
+.top-right { display: flex; align-items: center; gap: 8px; }
+.speed-btn { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 1px solid rgba(0,0,0,.15); border-radius: 999px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+.speed-btn:hover { border-color: var(--ink); }
+.speed-btn.slow { background: #F3E7D3; border-color: #B07A2A; color: #6B4A16; }
+@media (max-width: 480px) { .brand-en { display: none; } .speed-btn { padding: 6px 10px; } }
