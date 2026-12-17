@@ -254,7 +254,11 @@
       play(wordAudio(w.id));
       const show = document.getElementById('showBtn');
       if (show) show.onclick = () => { document.getElementById('reveal').hidden = true; document.getElementById('ans').hidden = false; };
-      $app.querySelectorAll('.rate').forEach(b => b.onclick = () => grade(item, Number(b.dataset.r)));
+      $app.querySelectorAll('.rate').forEach(b => b.onclick = () => {
+        if (item.rated) return; item.rated = true;
+        b.classList.add('picked'); b.blur();
+        setTimeout(() => grade(item, Number(b.dataset.r)), 350);
+      });
     } else {
       const field = 'word';
       const opts = shuffle([w].concat(distractors(item.id, 3, field)));

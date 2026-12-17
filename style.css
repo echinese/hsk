@@ -117,7 +117,7 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; min-height: 70
 .rates { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .rate { border: 1px solid var(--line); background: var(--paper); border-radius: 12px; padding: 10px 4px; font-size: 14px; color: var(--ink); }
 .rate small { display: block; color: var(--muted); font-size: 11px; }
-.rate.again { border-color: var(--red); color: var(--red); }
+.rate.again { color: var(--red); }
 .center { text-align: center; }
 .done h1 { font-family: var(--en); font-style: italic; font-weight: 500; font-size: 40px; margin: 20px 0 6px; }
 .done p { color: var(--brown); }
@@ -146,3 +146,8 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; min-height: 70
 .rate:hover { border-color: var(--brown); background: #fff; }
 .rate:active { transform: scale(.97); }
 .rate.again:hover { border-color: var(--red); }
+.rate:focus { outline: none; }
+.rate:focus-visible { outline: 2px solid var(--brown); outline-offset: 2px; }
+.rate.picked { background: var(--ink); border-color: var(--ink); color: #fff; }
+.rate.picked small { color: #e8dccd; }
+.rate.again.picked { background: var(--red); border-color: var(--red); }
