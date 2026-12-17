@@ -151,3 +151,12 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; min-height: 70
 .rate.picked { background: var(--ink); border-color: var(--ink); color: #fff; }
 .rate.picked small { color: #e8dccd; }
 .rate.again.picked { background: var(--red); border-color: var(--red); }
+/* Card flies off in the direction of the rating */
+.review { overflow-x: clip; }
+.qcard.fly-left, .qcard.fly-right, .qcard.fly-up, .qcard.fly-down { transition: transform .42s cubic-bezier(.4,0,1,1), opacity .42s ease-in; opacity: 0; pointer-events: none; }
+.qcard.fly-left  { transform: translateX(-120vw) rotate(-14deg); }
+.qcard.fly-right { transform: translateX(120vw) rotate(14deg); }
+.qcard.fly-up    { transform: translateY(-110vh) rotate(-4deg); }
+.qcard.fly-down  { transform: translateY(110vh) rotate(4deg); }
+.rate .arr { margin-right: 4px; opacity: .55; font-size: 12px; }
+.rate.picked .arr { opacity: 1; }

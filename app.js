@@ -257,7 +257,7 @@
       $app.querySelectorAll('.rate').forEach(b => b.onclick = () => {
         if (item.rated) return; item.rated = true;
         b.classList.add('picked'); b.blur();
-        setTimeout(() => grade(item, Number(b.dataset.r)), 350);
+        flyOut(item, Number(b.dataset.r));
       });
     } else {
       const field = 'word';
@@ -281,7 +281,7 @@
         after.innerHTML = answer + `<button class="btn btn-dark" id="nextBtn" style="margin-top:16px">Next</button>`;
         after.hidden = false;
         play(ok ? exAudio(w.id) : wordAudio(w.id));
-        document.getElementById('nextBtn').onclick = () => grade(item, ok ? F.Rating.Good : F.Rating.Again);
+        document.getElementById('nextBtn').onclick = () => { if (item.rated) return; item.rated = true; flyOut(item, ok ? F.Rating.Good : F.Rating.Again); };
       });
     }
   }
@@ -291,10 +291,10 @@
     const prev = scheduler.repeat(c, now);
     const label = r => humanInterval(prev[r].card.due - now);
     return `<p class="rate-hint">How well did you know it? The word comes back after the time shown.</p><div class="rates">
-      <button class="rate again" data-r="${F.Rating.Again}">Again<small>${label(F.Rating.Again)}</small></button>
-      <button class="rate" data-r="${F.Rating.Hard}">Hard<small>${label(F.Rating.Hard)}</small></button>
-      <button class="rate" data-r="${F.Rating.Good}">Good<small>${label(F.Rating.Good)}</small></button>
-      <button class="rate" data-r="${F.Rating.Easy}">Easy<small>${label(F.Rating.Easy)}</small></button></div>`;
+      <button class="rate again" data-r="${F.Rating.Again}"><span class="arr">←</span>Again<small>${label(F.Rating.Again)}</small></button>
+      <button class="rate" data-r="${F.Rating.Hard}"><span class="arr">↓</span>Hard<small>${label(F.Rating.Hard)}</small></button>
+      <button class="rate" data-r="${F.Rating.Good}"><span class="arr">↑</span>Good<small>${label(F.Rating.Good)}</small></button>
+      <button class="rate" data-r="${F.Rating.Easy}"><span class="arr">→</span>Easy<small>${label(F.Rating.Easy)}</small></button></div>`;
   }
   function humanInterval(ms) {
     const m = Math.round(ms / 60000);
@@ -304,6 +304,24 @@
     return Math.round(d / 30) + ' mo';
   }
 
+  // Again flies left, Hard down, Good up, Easy right.
+  const FLY = { [F.Rating.Again]: 'left', [F.Rating.Hard]: 'down', [F.Rating.Good]: 'up', [F.Rating.Easy]: 'right' };
+  function flyOut(item, rating) {
+    const card = $app.querySelector('.qcard');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!card || reduce) return setTimeout(() => grade(item, rating), 200);
+    setTimeout(() => { card.classList.remove('enter'); card.classList.add('fly-' + FLY[rating]); }, 120);
+    setTimeout(() => grade(item, rating), 120 + 420);
+  }
+  // Arrow keys rate the card when the rating buttons are showing.
+  document.addEventListener('keydown', e => {
+    const map = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
+    if (!(e.key in map)) return;
+    const ans = document.getElementById('ans');
+    const btns = $app.querySelectorAll('.rate');
+    if (!btns.length || (ans && ans.hidden)) return;
+    e.preventDefault(); btns[map[e.key]].click();
+  });
   function grade(item, rating) {
     const now = new Date();
     const res = scheduler.next(state.cards[item.id], now, rating);
