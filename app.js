@@ -7,7 +7,9 @@
   const $app = document.getElementById('app');
   const PLAY_ICON = '<svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg>';
 
-  let DATA = null;          // { scenes: [...] }
+  const LEVELS = [1, 2];    // HSK levels on the site; each has data/hsk<N>.json
+  let DATA = null;          // { 1: { scenes }, 2: { scenes } }
+  let SCENES = [];          // all scenes of all levels (with .level)
   let WORDS = {};           // id -> word (with sceneId)
   let state = load();
   let session = null;       // current review session
@@ -55,7 +57,12 @@
     return Object.keys(state.cards).filter(id => WORDS[id] && state.cards[id].due <= now)
       .sort((a, b) => state.cards[a].due - state.cards[b].due);
   }
-  function learnedCount() { return Object.values(state.cards).filter(c => c.reps > 0).length; }
+  function learnedCount(level) {
+    return Object.keys(state.cards).filter(id => state.cards[id].reps > 0 && (!level || (WORDS[id] && WORDS[id].level === level))).length;
+  }
+  const curLevel = () => (DATA && DATA[state.level]) ? state.level : LEVELS[0];
+  const levelWords = L => DATA[L].scenes.reduce((n, s) => n + s.words.length, 0);
+  const isToolbox = s => /grammar$/.test(s.id);
   function streak() {
     let n = 0; const d = new Date();
     if (!state.days[todayKey(d)]) d.setDate(d.getDate() - 1);
@@ -71,35 +78,58 @@
     document.getElementById('topReview').innerHTML = 'Review' + (n ? `<span class="count">${n}</span>` : '');
   }
 
+  // ---------- study group (WeChat QR or a link) ----------
+  function groupButton() {
+    if (CFG.WECHAT_QR) return `<button class="btn btn-ghost js-group" type="button">Join the study group</button>`;
+    if (CFG.COMMUNITY_URL) return `<a class="btn btn-ghost" href="${esc(CFG.COMMUNITY_URL)}" target="_blank" rel="noopener">Join the study group</a>`;
+    return '';
+  }
+  function showGroup() {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="dialog center">
+      <h2>Study together</h2>
+      <p>Scan with WeChat to join Alice-Jin's study group: daily check-ins with other learners, and a direct line to me for questions, bugs and ideas.</p>
+      <img class="qr" src="${esc(CFG.WECHAT_QR)}" alt="WeChat QR code">
+      ${CFG.WECHAT_NOTE ? `<p class="small">${esc(CFG.WECHAT_NOTE)}</p>` : ''}
+      <button class="btn btn-dark" type="button">Close</button></div>`;
+    const close = () => m.remove();
+    m.onclick = e => { if (e.target === m || e.target.tagName === 'BUTTON') close(); };
+    document.body.appendChild(m);
+  }
+  document.addEventListener('click', e => { if (e.target.closest('.js-group')) showGroup(); });
+
   // ---------- views ----------
   function viewHome() {
-    const due = dueCards().length, learned = learnedCount(), st = streak();
+    const L = curLevel(), LD = DATA[L];
+    const due = dueCards().length, learned = learnedCount(L), st = streak();
     const started = Object.keys(state.cards).length;
+    const nScenes = LD.scenes.filter(s => !isToolbox(s)).length;
     $app.innerHTML = `
       <section class="hero">
-        <div class="eyebrow">HSK 1 · 300 words · 12 scenes</div>
+        <div class="level-tabs" role="tablist">${LEVELS.map(n => `<button class="level-tab${n === L ? ' on' : ''}" role="tab" aria-selected="${n === L}" data-level="${n}">HSK ${n}</button>`).join('')}</div>
+        <div class="eyebrow">HSK ${L} · ${levelWords(L)} words · ${nScenes} scenes</div>
         <h1>Learn Chinese words<br>where they live.</h1>
         <p>Every word sits inside an everyday scene. Look at the picture, hear it in Alice-Jin's voice, read it in a real sentence, then let smart review bring it back right before you forget.</p>
         <div class="stats">
-          <div class="stat"><b>${learned}</b><span>words learned</span></div>
+          <div class="stat"><b>${learned}</b><span>HSK ${L} words learned</span></div>
           <div class="stat"><b>${due}</b><span>due today</span></div>
           <div class="stat"><b>${st}</b><span>day streak</span></div>
         </div>
         <div class="cta-row">
           ${started ? `<a class="btn btn-primary" href="#/review">${due ? `Review ${due} word${due > 1 ? 's' : ''}` : 'Nothing due — see you later'}</a>`
-                    : `<a class="btn btn-primary" href="#/scene/s01">Start with Scene 1</a>`}
-          ${CFG.COMMUNITY_URL ? `<a class="btn btn-ghost" href="${esc(CFG.COMMUNITY_URL)}" target="_blank" rel="noopener">Join the study group</a>` : ''}
+                    : `<a class="btn btn-primary" href="#/scene/${LD.scenes[0].id}">Start with Scene 1</a>`}
+          ${groupButton()}
         </div>
         ${started ? '' : '<p class="hint">Free. No sign-up. Your progress stays on this device.</p>'}
       </section>
-      <h2 class="section-title">Choose a scene</h2>
+      <h2 class="section-title">HSK ${L} · Choose a scene</h2>
       <div class="scenes">
-        ${DATA.scenes.map((s, i) => {
+        ${LD.scenes.map((s, i) => {
           const p = sceneProgress(s), n = s.words.length;
           return `<a class="scene-card" href="#/scene/${s.id}">
             <img src="${s.image}" alt="${esc(s.en)} illustration" loading="lazy">
             <div class="meta">
-              <div class="num">${s.id === 'grammar' ? 'TOOLBOX' : 'SCENE ' + String(i + 1).padStart(2, '0')}</div>
+              <div class="num">${isToolbox(s) ? 'TOOLBOX' : 'SCENE ' + String(i + 1).padStart(2, '0')}</div>
               <div class="zh">${esc(s.zh)}</div>
               <div class="en">${esc(s.en)}</div>
               <div class="bar"><i style="width:${Math.round(p / n * 100)}%"></i></div>
@@ -107,19 +137,24 @@
             </div></a>`;
         }).join('')}
       </div>`;
+    $app.querySelectorAll('.level-tab').forEach(b => b.onclick = () => {
+      state.level = Number(b.dataset.level); save(); viewHome();
+    });
   }
 
   function viewScene(id) {
-    const s = DATA.scenes.find(x => x.id === id);
+    const s = SCENES.find(x => x.id === id);
     if (!s) return viewHome();
-    const idx = DATA.scenes.indexOf(s);
+    if (state.level !== s.level) { state.level = s.level; save(); }
+    const LS = DATA[s.level].scenes;
+    const idx = LS.indexOf(s);
     const inReview = s.words.every(w => state.cards[w.id]);
     $app.innerHTML = `
-      <a class="back" href="#/">← All scenes</a>
+      <a class="back" href="#/">← All HSK ${s.level} scenes</a>
       <div class="scene-head">
         <img src="${s.image}" alt="${esc(s.en)} illustration">
         <div>
-          <div class="eyebrow">${s.id === 'grammar' ? 'Grammar toolbox' : 'Scene ' + String(idx + 1).padStart(2, '0')}</div>
+          <div class="eyebrow">HSK ${s.level} · ${isToolbox(s) ? 'Grammar toolbox' : 'Scene ' + String(idx + 1).padStart(2, '0')}</div>
           <h1>${esc(s.zh)}</h1>
           <div class="en">${esc(s.en)}</div>
           <p class="count">${s.words.length} words · tap a word to see it in a sentence</p>
@@ -147,8 +182,8 @@
         }).join('')}
       </div>
       <div class="cta-row" style="margin-top:24px">
-        ${idx > 0 ? `<a class="btn btn-ghost" href="#/scene/${DATA.scenes[idx - 1].id}">← ${esc(DATA.scenes[idx - 1].en)}</a>` : ''}
-        ${idx < DATA.scenes.length - 1 ? `<a class="btn btn-ghost" href="#/scene/${DATA.scenes[idx + 1].id}">${esc(DATA.scenes[idx + 1].en)} →</a>` : ''}
+        ${idx > 0 ? `<a class="btn btn-ghost" href="#/scene/${LS[idx - 1].id}">← ${esc(LS[idx - 1].en)}</a>` : ''}
+        ${idx < LS.length - 1 ? `<a class="btn btn-ghost" href="#/scene/${LS[idx + 1].id}">${esc(LS[idx + 1].en)} →</a>` : ''}
       </div>`;
     const add = document.getElementById('addScene');
     if (add) add.onclick = () => {
@@ -200,7 +235,7 @@
   }
   function viewReview() {
     if (!Object.keys(state.cards).length) {
-      $app.innerHTML = `<div class="empty"><p>You haven't added any words yet.</p><a class="btn btn-primary" href="#/scene/s01">Start with Scene 1</a></div>`;
+      $app.innerHTML = `<div class="empty"><p>You haven't added any words yet.</p><a class="btn btn-primary" href="#/scene/${DATA[curLevel()].scenes[0].id}">Start with Scene 1</a></div>`;
       return;
     }
     if (needEmail()) { $app.innerHTML = ''; return askEmail(viewReview); }
@@ -215,11 +250,11 @@
     nextQuestion();
   }
 
-  function sceneOf(id) { return DATA.scenes.find(s => s.id === WORDS[id].sceneId); }
+  function sceneOf(id) { return SCENES.find(s => s.id === WORDS[id].sceneId); }
   function distractors(id, n, field) {
     const w = WORDS[id], scene = sceneOf(id);
     let pool = scene.words.filter(x => x.id !== id && x[field] !== w[field]);
-    if (pool.length < n) pool = pool.concat(Object.values(WORDS).filter(x => x.sceneId !== w.sceneId && x[field] !== w[field]));
+    if (pool.length < n) pool = pool.concat(Object.values(WORDS).filter(x => x.level === w.level && x.sceneId !== w.sceneId && x[field] !== w[field]));
     const seen = new Set([w[field]]); const out = [];
     for (const x of shuffle(pool.slice())) { if (!seen.has(x[field])) { seen.add(x[field]); out.push(x); } if (out.length === n) break; }
     return out;
@@ -453,7 +488,7 @@
 
   function finish() {
     session.finished = true;
-    const st = streak(), learned = learnedCount();
+    const st = streak();
     const today = (state.days[todayKey()] || { words: [] }).words.length;
     $app.innerHTML = `<div class="review done center">
       <h1>Well done!</h1>
@@ -461,27 +496,28 @@
       <img class="share-preview" id="sharePreview" alt="Your progress card">
       <div class="cta-row">
         <button class="btn btn-primary" id="shareBtn">Share my progress</button>
-        ${CFG.COMMUNITY_URL ? `<a class="btn btn-ghost" href="${esc(CFG.COMMUNITY_URL)}" target="_blank" rel="noopener">Join the study group</a>` : ''}
+        ${groupButton()}
         <a class="btn btn-ghost" href="#/">Back to scenes</a>
       </div></div>`;
-    const lastScene = sceneOf(Object.keys(state.cards).sort((a, b) => (state.cards[b].last_review || 0) - (state.cards[a].last_review || 0))[0]);
-    makeShareCard(lastScene, st, learned, today).then(blob => {
+    const lastScene = sceneOf(Object.keys(state.cards).filter(id => WORDS[id]).sort((a, b) => (state.cards[b].last_review || 0) - (state.cards[a].last_review || 0))[0]);
+    const L = lastScene ? lastScene.level : curLevel(), learned = learnedCount(L), total = levelWords(L);
+    makeShareCard(lastScene, st, learned, today, L, total).then(blob => {
       const url = URL.createObjectURL(blob);
       document.getElementById('sharePreview').src = url;
       document.getElementById('shareBtn').onclick = async () => {
-        const file = new File([blob], 'hsk1-progress.png', { type: 'image/png' });
-        const text = `Day ${st} of learning Chinese with Alice-Jin — ${learned}/300 HSK 1 words. ${location.origin}${location.pathname}`;
+        const file = new File([blob], `hsk${L}-progress.png`, { type: 'image/png' });
+        const text = `Day ${st} of learning Chinese with Alice-Jin — ${learned}/${total} HSK ${L} words. ${location.origin}${location.pathname}`;
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try { await navigator.share({ files: [file], text }); } catch (e) {}
         } else {
-          const a = document.createElement('a'); a.href = url; a.download = 'hsk1-progress.png'; a.click();
+          const a = document.createElement('a'); a.href = url; a.download = `hsk${L}-progress.png`; a.click();
           toast('Image saved — share it anywhere!');
         }
       };
     });
   }
 
-  function makeShareCard(scene, st, learned, today) {
+  function makeShareCard(scene, st, learned, today, L, total) {
     return new Promise(resolve => {
       const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const g = cv.getContext('2d');
@@ -492,11 +528,11 @@
         if (img.naturalWidth) g.drawImage(img, 240, 120, 600, 600);
         g.textAlign = 'center';
         g.fillStyle = '#C0392B'; g.font = '500 30px "EB Garamond", Georgia, serif';
-        g.fillText('H S K   1   ·   S C E N E S', W / 2, 790);
+        g.fillText(`H S K   ${L}   ·   S C E N E S`, W / 2, 790);
         g.fillStyle = '#1A0E06'; g.font = 'italic 500 96px "EB Garamond", Georgia, serif';
         g.fillText(`Day ${st}`, W / 2, 900);
         g.font = '600 46px "Noto Serif SC", serif';
-        g.fillText(`${learned} / 300 words learned`, W / 2, 985);
+        g.fillText(`${learned} / ${total} words learned`, W / 2, 985);
         g.fillStyle = '#8A6A50'; g.font = '36px "Noto Serif SC", serif';
         g.fillText(today ? `今天复习了 ${today} 个词` : '每天一点点', W / 2, 1050);
         g.fillStyle = '#B09070'; g.font = 'italic 34px "EB Garamond", Georgia, serif';
@@ -512,7 +548,7 @@
   // ---------- backup ----------
   document.getElementById('exportBtn').onclick = () => {
     const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hsk1-progress-' + todayKey() + '.json'; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hsk-progress-' + todayKey() + '.json'; a.click();
   };
   document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
   document.getElementById('importFile').onchange = e => {
@@ -523,9 +559,10 @@
     }).catch(() => toast('That file could not be read'));
   };
   document.getElementById('bookLink').href = CFG.BOOK_URL;
+  if (CFG.WECHAT_QR) document.getElementById('groupLine').hidden = false;
   if (CFG.CONTACT_EMAIL) {
     const cl = document.getElementById('contactLink');
-    cl.href = 'mailto:' + CFG.CONTACT_EMAIL + '?subject=' + encodeURIComponent('HSK 1 in Scenes');
+    cl.href = 'mailto:' + CFG.CONTACT_EMAIL + '?subject=' + encodeURIComponent('HSK in Scenes');
     cl.textContent = 'Contact me (' + CFG.CONTACT_EMAIL + ')';
     document.getElementById('contactLine').hidden = false;
   }
@@ -544,9 +581,12 @@
   }
   window.addEventListener('hashchange', () => { if (location.hash !== '#/review') session = null; route(); });
 
-  fetch('data/hsk1.json').then(r => r.json()).then(d => {
-    DATA = d;
-    d.scenes.forEach(s => s.words.forEach(w => { w.sceneId = s.id; WORDS[w.id] = w; }));
+  Promise.all(LEVELS.map(L => fetch(`data/hsk${L}.json?v=2`).then(r => r.json()))).then(all => {
+    DATA = {};
+    all.forEach((d, i) => {
+      const L = LEVELS[i]; DATA[L] = d;
+      d.scenes.forEach(s => { s.level = L; SCENES.push(s); s.words.forEach(w => { w.sceneId = s.id; w.level = L; WORDS[w.id] = w; }); });
+    });
     updateTop(); route();
   });
 })();
