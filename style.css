@@ -139,8 +139,6 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; min-height: 70
 .foot .small { color: var(--muted); font-size: 12px; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--red); text-decoration: underline; font-size: inherit; }
 .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 60; }
-.qcard.enter { animation: cardIn .28s ease-out; }
-@keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .rate-hint { margin: 18px 0 0; font-size: 13px; color: var(--muted); }
 .rate { cursor: pointer; transition: background .15s, border-color .15s; }
 .rate:hover { border-color: var(--brown); background: #fff; }
@@ -151,12 +149,21 @@ main { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; min-height: 70
 .rate.picked { background: var(--ink); border-color: var(--ink); color: #fff; }
 .rate.picked small { color: #e8dccd; }
 .rate.again.picked { background: var(--red); border-color: var(--red); }
-/* Card flies off in the direction of the rating */
-.review { overflow-x: clip; }
-.qcard.fly-left, .qcard.fly-right, .qcard.fly-up, .qcard.fly-down { transition: transform .42s cubic-bezier(.4,0,1,1), opacity .42s ease-in; opacity: 0; pointer-events: none; }
-.qcard.fly-left  { transform: translateX(-120vw) rotate(-14deg); }
-.qcard.fly-right { transform: translateX(120vw) rotate(14deg); }
-.qcard.fly-up    { transform: translateY(-110vh) rotate(-4deg); }
-.qcard.fly-down  { transform: translateY(110vh) rotate(4deg); }
 .rate .arr { margin-right: 4px; opacity: .55; font-size: 12px; }
 .rate.picked .arr { opacity: 1; }
+
+/* ---------- deck and throwing ---------- */
+.deck { position: relative; margin-top: 16px; }
+.deck .qcard { margin-top: 0; z-index: 2; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; will-change: transform; }
+.deck .qcard.dragging { cursor: grabbing; box-shadow: 0 18px 40px rgba(60, 35, 15, .18); }
+.qcard.flying { box-shadow: 0 26px 60px rgba(60, 35, 15, .25); pointer-events: none; }
+.deck-b { position: absolute; left: 10px; right: 10px; top: 8px; bottom: -8px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; z-index: 1; }
+.deck-b2 { left: 20px; right: 20px; top: 16px; bottom: -16px; opacity: .6; z-index: 0; }
+.qcard.enter { animation: cardIn .34s cubic-bezier(.2,.8,.3,1.15); }
+@keyframes cardIn { from { opacity: .4; transform: translateY(14px) scale(.95); } to { opacity: 1; transform: none; } }
+.stamp { position: absolute; top: 18px; left: 50%; transform: translateX(-50%) rotate(-8deg); padding: 4px 14px; border: 3px solid currentColor; border-radius: 10px; font-weight: 700; font-size: 22px; letter-spacing: .04em; text-transform: uppercase; opacity: 0; pointer-events: none; z-index: 3; background: rgba(255,255,255,.85); }
+.stamp.s-left { color: var(--red); }
+.stamp.s-down { color: #B07A2A; }
+.stamp.s-up { color: #3E7B4F; }
+.stamp.s-right { color: #2F6690; }
+@media (prefers-reduced-motion: reduce) { .qcard.enter { animation: none; } }

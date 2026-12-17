@@ -245,12 +245,12 @@
 
     if (type === 'recall') {
       const isNew = c.reps === 0;
-      $app.innerHTML = `<div class="review">${head}<div class="qcard enter">${thumb}
+      $app.innerHTML = `<div class="review">${head}<div class="deck"><i class="deck-b"></i><i class="deck-b deck-b2"></i><div class="qcard enter"><div class="stamp" aria-hidden="true"></div>${thumb}
         <div class="q-prompt">${isNew ? 'New word — look, listen, then rate how well you know it' : 'Do you remember what this means?'}</div>
         <div class="big-zh">${esc(w.word)}</div>
         <div id="reveal">${isNew ? '' : `<button class="btn btn-dark" id="showBtn" style="margin-top:14px">Show answer</button>`}</div>
         <div id="ans" ${isNew ? '' : 'hidden'}>${answer}${rateButtons(c)}</div>
-      </div></div>`;
+      </div></div></div>`;
       play(wordAudio(w.id));
       const show = document.getElementById('showBtn');
       if (show) show.onclick = () => { document.getElementById('reveal').hidden = true; document.getElementById('ans').hidden = false; };
@@ -259,15 +259,16 @@
         b.classList.add('picked'); b.blur();
         flyOut(item, Number(b.dataset.r));
       });
+      enableDrag(item);
     } else {
       const field = 'word';
       const opts = shuffle([w].concat(distractors(item.id, 3, field)));
       const prompt = type === 'listen'
         ? `<div class="q-prompt">Listen. Which word do you hear?</div><button class="play" style="width:72px;height:72px;margin:10px auto" id="bigPlay">${PLAY_ICON}</button>`
         : `<div class="q-prompt">Fill in the blank</div><div class="cloze">${esc(w.ex_zh).split(esc(w.word)).join('<u>&nbsp;</u>')}</div><div class="ex-en">${esc(w.ex_en)}</div>`;
-      $app.innerHTML = `<div class="review">${head}<div class="qcard enter">${thumb}${prompt}
+      $app.innerHTML = `<div class="review">${head}<div class="deck"><i class="deck-b"></i><i class="deck-b deck-b2"></i><div class="qcard enter"><div class="stamp" aria-hidden="true"></div>${thumb}${prompt}
         <div class="choices">${opts.map(o => `<button class="choice" data-id="${o.id}">${esc(o.word)}</button>`).join('')}</div>
-        <div id="after" hidden></div></div></div>`;
+        <div id="after" hidden></div></div></div></div>`;
       if (type === 'listen') {
         const bp = document.getElementById('bigPlay');
         bp.onclick = () => play(wordAudio(w.id), bp); play(wordAudio(w.id), bp);
@@ -304,15 +305,127 @@
     return Math.round(d / 30) + ' mo';
   }
 
+  // ---------- throwing the card ----------
   // Again flies left, Hard down, Good up, Easy right.
   const FLY = { [F.Rating.Again]: 'left', [F.Rating.Hard]: 'down', [F.Rating.Good]: 'up', [F.Rating.Easy]: 'right' };
-  function flyOut(item, rating) {
-    const card = $app.querySelector('.qcard');
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!card || reduce) return setTimeout(() => grade(item, rating), 200);
-    setTimeout(() => { card.classList.remove('enter'); card.classList.add('fly-' + FLY[rating]); }, 120);
-    setTimeout(() => grade(item, rating), 120 + 420);
+  const RATING_OF = { left: F.Rating.Again, down: F.Rating.Hard, up: F.Rating.Good, right: F.Rating.Easy };
+  const NAME = { [F.Rating.Again]: 'Again', [F.Rating.Hard]: 'Hard', [F.Rating.Good]: 'Good', [F.Rating.Easy]: 'Easy' };
+  const DIR = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setStamp(card, rating, strength) {
+    const st = card.querySelector('.stamp'); if (!st) return;
+    st.textContent = rating ? NAME[rating] : '';
+    st.className = 'stamp' + (rating ? ' s-' + FLY[rating] : '');
+    st.style.opacity = rating ? Math.min(1, strength) : 0;
   }
+
+  // Lift the card out of the page so it can fly over everything without making the page scroll.
+  function liftCard(card) {
+    const r = card.getBoundingClientRect();
+    const deck = card.parentElement; deck.style.minHeight = r.height + 'px';
+    Object.assign(card.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', margin: '0', zIndex: 50 });
+    card.classList.remove('enter'); card.classList.add('flying');
+  }
+
+  function flyOut(item, rating, from) {
+    const card = $app.querySelector('.qcard');
+    whoosh(FLY[rating]); buzz();
+    if (!card || reduceMotion()) return setTimeout(() => grade(item, rating), 180);
+    const [dx, dy] = DIR[FLY[rating]];
+    setStamp(card, rating, 1);
+    liftCard(card);
+    const far = Math.max(innerWidth, innerHeight) * 1.25;
+    let anim;
+    if (from) {
+      // keep the momentum of the hand
+      let { x, y, r, vx, vy } = from;
+      if (Math.hypot(vx, vy) < 1.2) { vx = dx * 2.2; vy = dy * 2.2; }
+      const n = Math.hypot(vx, vy);
+      const x1 = x + vx / n * far, y1 = y + vy / n * far;
+      const spin = r + Math.sign(vx || dx || 1) * (24 + Math.random() * 16);
+      const ms = Math.max(240, Math.min(460, far / n));
+      anim = card.animate([
+        { transform: `translate(${x}px,${y}px) rotate(${r}deg)` },
+        { transform: `translate(${x1}px,${y1}px) rotate(${spin}deg) scale(.9)` }
+      ], { duration: ms, easing: 'cubic-bezier(.2,.65,.45,1)', fill: 'forwards' });
+    } else {
+      // wind up, then throw
+      const side = dx || (Math.random() < .5 ? -1 : 1);
+      const spin = dx ? dx * (34 + Math.random() * 14) : side * (10 + Math.random() * 10);
+      anim = card.animate([
+        { transform: 'translate(0,0) rotate(0) scale(1)', easing: 'cubic-bezier(.3,0,.3,1)' },
+        { transform: `translate(${-dx * 26}px,${-dy * 26}px) rotate(${-side * 4}deg) scale(1.05)`, offset: .3, easing: 'cubic-bezier(.25,.75,.45,1)' },
+        { transform: `translate(${dx * far}px,${dy * far}px) rotate(${spin}deg) scale(.92)` }
+      ], { duration: 560, fill: 'forwards' });
+    }
+    anim.onfinish = () => { card.remove(); grade(item, rating); };
+  }
+
+  // Drag the card with a mouse or finger and let go to throw it.
+  function enableDrag(item) {
+    const card = $app.querySelector('.qcard'); if (!card) return;
+    let start = null, pts = [];
+    const canRate = () => { const a = document.getElementById('ans'); return a && !a.hidden && !item.rated; };
+    card.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || !canRate() || e.target.closest('button, a')) return;
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== 'mouse' };
+      pts = [{ x: 0, y: 0, t: e.timeStamp }];
+      card.setPointerCapture(e.pointerId); card.classList.remove('enter'); card.classList.add('dragging');
+    });
+    card.addEventListener('pointermove', e => {
+      if (!start || e.pointerId !== start.id) return;
+      let x = e.clientX - start.x, y = e.clientY - start.y;
+      if (start.touch) y *= 0.35;               // on phones vertical swipes mostly scroll the page
+      card.style.transform = `translate(${x}px,${y}px) rotate(${x / 14}deg)`;
+      pts.push({ x, y, t: e.timeStamp }); if (pts.length > 6) pts.shift();
+      const d = Math.hypot(x, y);
+      setStamp(card, d > 24 ? RATING_OF[dirOf(x, y)] : null, (d - 24) / 90);
+    });
+    const end = e => {
+      if (!start || e.pointerId !== start.id) return;
+      const last = pts[pts.length - 1], first = pts[0];
+      const dt = Math.max(1, last.t - first.t);
+      const vx = (last.x - first.x) / dt, vy = (last.y - first.y) / dt;
+      const d = Math.hypot(last.x, last.y), v = Math.hypot(vx, vy);
+      start = null; card.classList.remove('dragging');
+      if (e.type !== 'pointercancel' && (d > 110 || (v > .55 && d > 30))) {
+        const dir = v > .55 ? dirOf(vx, vy) : dirOf(last.x, last.y);
+        const rating = RATING_OF[dir];
+        item.rated = true;
+        const btn = $app.querySelector(`.rate[data-r="${rating}"]`); if (btn) btn.classList.add('picked');
+        card.style.transform = '';
+        flyOut(item, rating, { x: last.x, y: last.y, r: last.x / 14, vx, vy });
+      } else {
+        setStamp(card, null, 0);
+        card.animate([{ transform: card.style.transform || 'none' }, { transform: 'none' }],
+          { duration: 420, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+        card.style.transform = '';
+      }
+    };
+    card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+  }
+  function dirOf(x, y) { return Math.abs(x) >= Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down'); }
+
+  // A short airy whoosh and a tiny vibration, for the "throw" feeling.
+  let actx = null;
+  function whoosh(dir) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime, len = 0.32;
+      const buf = actx.createBuffer(1, Math.floor(actx.sampleRate * len), actx.sampleRate);
+      const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = actx.createBufferSource(); src.buffer = buf;
+      const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.1;
+      const f0 = { left: 500, down: 380, up: 700, right: 600 }[dir] || 550;
+      bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f0 * 5, t + len * .8);
+      const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.22, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      src.connect(bp).connect(g).connect(actx.destination); src.start(t); src.stop(t + len);
+    } catch (e) { /* no audio, no problem */ }
+  }
+  function buzz() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+
   // Arrow keys rate the card when the rating buttons are showing.
   document.addEventListener('keydown', e => {
     const map = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
