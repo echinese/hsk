@@ -269,12 +269,39 @@
   }
 
   function sceneOf(id) { return SCENES.find(s => s.id === WORDS[id].sceneId); }
-  function distractors(id, n, field) {
+
+  // A wrong option must never also be a right answer.
+  // Listen: no option may sound exactly the same (他/她/它, 是/事, 在/再 ...).
+  // Fill in the blank: no option may fit the same slot, so options come from a different
+  // word class (nouns, pronouns and numbers count as one class; verbs and adjectives as another).
+  const sound = w => w.pinyin.toLowerCase().replace(/[^a-zü\u0300-\u036f\u00c0-\u024f]/g, '');
+  const CLASS = { n: 'nom', pron: 'nom', num: 'nom', v: 'pred', adj: 'pred' };
+  const classes = w => new Set(String(w.pos).toLowerCase().split('/').map(p => {
+    const t = p.trim().replace(/\.$/, '').split(/[\s.]/)[0];
+    return CLASS[t] || t;
+  }).filter(Boolean));
+  function fitsSameSlot(a, b) {
+    const ca = classes(a), cb = classes(b);
+    if (!ca.size || !cb.size) return true;   // unknown word class: don't risk it
+    for (const c of ca) if (cb.has(c)) return true;
+    return false;
+  }
+  function okDistractor(w, x, type) {
+    if (x.id === w.id || x.word === w.word) return false;
+    if (type === 'listen') return sound(x) !== sound(w);
+    if (type === 'cloze') return !fitsSameSlot(w, x) && !w.ex_zh.includes(x.word);
+    return true;
+  }
+  function distractors(id, n, type) {
     const w = WORDS[id], scene = sceneOf(id);
-    let pool = scene.words.filter(x => x.id !== id && x[field] !== w[field]);
-    if (pool.length < n) pool = pool.concat(Object.values(WORDS).filter(x => x.level === w.level && x.sceneId !== w.sceneId && x[field] !== w[field]));
-    const seen = new Set([w[field]]); const out = [];
-    for (const x of shuffle(pool.slice())) { if (!seen.has(x[field])) { seen.add(x[field]); out.push(x); } if (out.length === n) break; }
+    let pool = scene.words.filter(x => okDistractor(w, x, type));
+    if (pool.length < n) pool = pool.concat(Object.values(WORDS).filter(x => x.level === w.level && x.sceneId !== w.sceneId && okDistractor(w, x, type)));
+    const seenWord = new Set([w.word]), seenSound = new Set([sound(w)]), out = [];
+    for (const x of shuffle(pool.slice())) {
+      if (seenWord.has(x.word) || (type === 'listen' && seenSound.has(sound(x)))) continue;
+      seenWord.add(x.word); seenSound.add(sound(x)); out.push(x);
+      if (out.length === n) break;
+    }
     return out;
   }
 
@@ -314,8 +341,7 @@
       });
       enableDrag(item);
     } else {
-      const field = 'word';
-      const opts = shuffle([w].concat(distractors(item.id, 3, field)));
+      const opts = shuffle([w].concat(distractors(item.id, 3, type)));
       const prompt = type === 'listen'
         ? `<div class="q-prompt">Listen. Which word do you hear?</div><button class="play" style="width:72px;height:72px;margin:10px auto" id="bigPlay">${PLAY_ICON}</button>`
         : `<div class="q-prompt">Fill in the blank</div><div class="cloze">${esc(w.ex_zh).split(esc(w.word)).join('<u>&nbsp;</u>')}</div><div class="ex-en">${esc(w.ex_en)}</div>`;
@@ -599,7 +625,7 @@
   }
   window.addEventListener('hashchange', () => { if (location.hash !== '#/review') session = null; route(); });
 
-  Promise.all(LEVELS.map(L => fetch(`data/hsk${L}.json?v=2`).then(r => r.json()))).then(all => {
+  Promise.all(LEVELS.map(L => fetch(`data/hsk${L}.json?v=3`).then(r => r.json()))).then(all => {
     DATA = {};
     all.forEach((d, i) => {
       const L = LEVELS[i]; DATA[L] = d;
