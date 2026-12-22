@@ -57,8 +57,9 @@
       const dt = Math.min(.032, (t - last) / 1000 || .016); last = t;
       for (let i = 0; i < 2; i++) {
         const d = dt / 2;
-        p.vx += (320 * (tx - p.x) - 30 * p.vx) * d; p.x += p.vx * d;
-        p.vy += (320 * (ty - p.y) - 30 * p.vy) * d; p.y += p.vy * d;
+        const k = job ? 620 : 320, c = job ? 42 : 30;      // quicker when there is a word to print
+        p.vx += (k * (tx - p.x) - c * p.vx) * d; p.x += p.vx * d;
+        p.vy += (k * (ty - p.y) - c * p.vy) * d; p.y += p.vy * d;
         p.vh += ((hT ? 260 : 1500) * (hT - p.h) - (hT ? 20 : 50) * p.vh) * d; p.h = Math.max(0, p.h + p.vh * d);
         p.va += (70 * (clamp(-p.vx / 700, -1.2, 1.2) - p.a) - 4.5 * p.va) * d; p.a += p.va * d;
       }

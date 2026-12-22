@@ -43,11 +43,15 @@ body[data-view="home"] :is(.topbar, main, .foot) { max-width: 1520px; }
 .intro { grid-area: intro; }
 .by { font-size: 20px; }
 .intro h1 { font-weight: 800; font-size: clamp(42px, 5.25vw, 80px); line-height: .92; letter-spacing: -.035em; margin: 2px 0 18px -3px; }
-.slogan { font-weight: 700; font-size: 26px; line-height: 1.15; letter-spacing: -.015em; margin-bottom: 8px; }
-.lede { max-width: 30em; font-size: 17px; }
+.slogan { width: min(100%, 470px); margin: 16px 0 0 -6px; transform: rotate(-2deg); }
+.slogan svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .22)) drop-shadow(0 4px 5px rgba(0, 0, 0, .22)); }
+.slogan text { font-weight: 800; font-size: 29px; letter-spacing: -.01em; }
+.slogan .cut { fill: #fff; stroke: #fff; stroke-width: 18; stroke-linejoin: bevel; }
+.slogan .ink { fill: var(--ink); }
+#specks path { stroke: #fff; stroke-width: .9; stroke-linecap: round; }
 .perch { position: absolute; z-index: 6; pointer-events: none; transform-origin: 50% 100%; }
 .perch .s-ink { fill: #fff; stroke: var(--ink); }
-.levels { display: flex; gap: 26px; margin: 24px 0 0; }
+.levels { display: flex; gap: 26px; margin: 34px 0 0; }
 .level { background: none; border: 0; padding: 0; display: flex; align-items: center; gap: 10px; font-size: 17px; }
 .level b { font-family: var(--zh); font-weight: 900; font-size: 24px; line-height: 1; width: 44px; height: 44px; display: grid; place-items: center; border: 2.5px solid #fff; filter: url(#rough); transition: transform .15s; }
 /* each button shows the pigment its level is printed in */
@@ -80,17 +84,17 @@ body[data-view="home"] :is(.topbar, main, .foot) { max-width: 1520px; }
 .toc a:hover .toc-en::before, .toc a:focus-visible .toc-en::before { transform: none; }
 
 .desk { grid-area: desk; position: sticky; top: 24px; align-self: start; }
-.now { display: none; }
+.now { display: none; scroll-margin-top: 12px; }
+.sheet, .bubble { will-change: transform; }
 .sheet { position: relative; height: clamp(380px, 100vh - 290px, 760px); background: #fff; overflow: hidden; cursor: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .layer { position: absolute; inset: 0; background: #fff; }
 .lines { position: absolute; inset: 5% 7%; }
 .lines img { width: 100%; height: 100%; object-fit: contain; }
 .py, .w-py, .ex-py { font-family: var(--py); }
-.chop { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); background: var(--ink); color: #fff; font-family: var(--zh); font-weight: 900; line-height: 1.08; padding: 7px 8px 10px; display: flex; flex-direction: column; align-items: center; filter: url(#worn); transition: opacity .3s; pointer-events: none; }
-.chop.line { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 5px var(--ink); padding: 11px 13px 14px; }
+.chop { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); pointer-events: none; }
 .seal-wrap { position: absolute; left: 0; top: 0; width: 110px; height: 190px; pointer-events: none; transform-origin: 48px 178px; z-index: 4; will-change: transform; }
 .seal { position: absolute; inset: 0; overflow: visible; }
-.seal-shadow { position: absolute; left: 0; top: 0; width: 92px; height: 26px; border-radius: 50%; background: var(--deep); filter: blur(7px); pointer-events: none; z-index: 3; }
+.seal-shadow { position: absolute; left: -14px; top: -14px; width: 120px; height: 54px; background: radial-gradient(closest-side, var(--deep) 20%, transparent); pointer-events: none; z-index: 3; will-change: transform, opacity; }
 .s-line { stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; }
 .s-face { fill: #fff; }
 .s-hatch, .s-threads { stroke: var(--ink); stroke-width: 1.3; fill: none; }
@@ -100,8 +104,9 @@ body[data-view="home"] :is(.topbar, main, .foot) { max-width: 1520px; }
 .s-bold { stroke-width: 2.2; stroke-linecap: round; }
 .s-cord { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 /* what the cat says; the tail stays under the cat */
-.bubble { position: relative; margin-top: 18px; background: #fff; color: var(--deep); --fg: var(--ink); --on: #fff; padding: 13px 18px 15px; min-height: 142px; display: flex; flex-direction: column; justify-content: center; }
-.bubble::before { content: ''; position: absolute; top: -17px; left: var(--tail, 80%); margin-left: -12px; border: 12px solid transparent; border-top: 0; border-bottom: 18px solid #fff; }
+.bubble { position: relative; background: #fff; color: var(--deep); --fg: var(--ink); --on: #fff; padding: 13px 18px 15px; min-height: 142px; display: flex; flex-direction: column; justify-content: center; }
+.tail { position: relative; height: 18px; pointer-events: none; }
+.tail i { position: absolute; left: -12px; top: 1px; border: 12px solid transparent; border-top: 0; border-bottom: 18px solid #fff; will-change: transform; }
 .bubble.talk { cursor: pointer; justify-content: flex-start; }
 .says { font-weight: 700; font-size: 21px; color: var(--ink); }
 .bubble .word { border: 0; font-size: 16px; margin-bottom: 6px; }
@@ -109,9 +114,12 @@ body[data-view="home"] :is(.topbar, main, .foot) { max-width: 1520px; }
 .bubble .word .py { margin-right: 5px; }
 .bubble .ex .play { margin-left: -8px; }
 mark { background: var(--ink); color: #fff; padding: 0 3px 1px; margin: 0 1px; }
-.pressed { margin-top: 12px; font-size: 17px; }
+.pressed { margin-top: 12px; font-size: 17px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.pressed a { padding: 6px 0; margin: -6px 0; }
 .pressed a { font-weight: 700; }
-.big-chop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-9deg); background: var(--ink); color: #fff; padding: 12px 26px 18px; text-align: center; white-space: nowrap; box-shadow: 0 0 0 7px #fff; filter: url(#worn); pointer-events: none; }
+.big-chop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-9deg); background: #fff; color: #fff; padding: 12px 26px 18px; text-align: center; white-space: nowrap; box-shadow: 0 0 0 7px #fff; pointer-events: none; will-change: transform; }
+.big-chop::before { content: ''; position: absolute; inset: 0; background: var(--ink); filter: url(#worn); }
+.big-chop svg, .big-chop b { position: relative; will-change: transform; }
 .toc-cat { width: 26px; height: 26px; align-self: center; margin-left: 4px; flex: none; --ink: #fff; }
 .toc-cat .s-face { fill: none; stroke-width: 4; } .toc-cat .s-hatch { stroke-width: 3.4; }
 .big-chop svg { width: 104px; height: 108px; display: block; margin: 0 auto; }
@@ -240,8 +248,8 @@ mark { background: var(--ink); color: #fff; padding: 0 3px 1px; margin: 0 1px; }
   .brand-en { display: none; }
   .intro h1 { font-size: min(56px, 11.6vw); }
   .big-chop { padding: 8px 18px 12px; } .big-chop svg { width: 68px; height: 70px; } .big-chop b { font-size: 32px; }
-  .slogan { font-size: min(22px, 5.6vw); } .lede { font-size: 16px; }
-  .levels { gap: min(16px, 3vw); } .level { gap: 7px; font-size: min(16px, 4.4vw); white-space: nowrap; } .level b { width: 40px; height: 40px; }
+  main { overflow-x: clip; } .slogan { margin-top: 10px; }
+  .levels { gap: min(16px, 3vw); margin-top: 26px; } .level { gap: 7px; font-size: min(16px, 4.4vw); white-space: nowrap; } .level b { width: 40px; height: 40px; }
   .word-row { grid-template-columns: 34px 1fr auto; column-gap: 12px; row-gap: 2px; }
   .word-row .w-en { grid-column: 2 / 4; }
   .word-detail { padding-left: 46px; }

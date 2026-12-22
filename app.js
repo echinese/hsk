@@ -127,11 +127,14 @@
   document.addEventListener('click', e => { if (e.target.closest('.js-group')) showGroup(); });
 
   // ---------- views ----------
+  // The slogan is a sticker cut out along its letters, printed in grainy ink. textLength keeps the cut in place whatever font has loaded.
+  const STICKER_TEXT = 'x="16" y="42" textLength="428" lengthAdjust="spacingAndGlyphs"';
+  const STICKER = `<p class="slogan"><svg viewBox="0 0 460 64" role="img" aria-label="Press the cat. Out comes a word.">
+    <pattern id="specks" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M11.3 5.0h.01M19.0 7.4h.01M3.2 19.3h.01M44.1 38.4h.01M36.7 10.7h.01M25.8 13.3h.01M8.3 5.1h.01M10.3 44.5h.01M39.8 38.7h.01M38.4 9.3h.01M14.9 30.1h.01M35.1 41.0h.01M42.2 4.2h.01M29.1 32.2h.01M24.3 8.5h.01M22.7 4.3h.01M44.9 41.5h.01M26.3 14.4h.01M43.6 27.5h.01M42.4 40.7h.01M24.4 19.9h.01M28.7 20.7h.01M7.7 14.6h.01M39.0 2.1h.01M2.2 30.1h.01M13.5 25.7h.01M22.6 16.5h.01M47.9 9.4h.01M19.8 9.7h.01M30.4 13.3h.01M17.1 35.9h.01M15.4 26.8h.01M43.4 4.8h.01M3.0 11.0h.01M36.7 29.5h.01M11.4 15.9h.01M8.5 22.0h.01M2.1 33.5h.01M43.0 45.8h.01M35.3 46.1h.01M0.9 13.9h.01M46.4 37.2h.01M19.7 45.3h.01M29.8 39.3h.01M14.1 9.2h.01M21.3 6.5h.01M18.3 46.2h.01M15.9 0.5h.01M2.2 8.1h.01M37.6 17.4h.01M13.9 4.7h.01M47.1 20.3h.01M10.0 2.8h.01M2.7 8.1h.01M32.5 7.2h.01M2.0 23.6h.01M12.0 47.9h.01M5.9 25.4h.01M37.1 19.6h.01M47.4 22.9h.01M11.6 19.7h.01M1.8 20.2h.01M11.9 42.7h.01M39.9 23.9h.01M1.5 12.2h.01M11.6 10.0h.01M11.1 41.7h.01M6.8 2.5h.01M44.5 27.1h.01M47.5 19.3h.01M43.2 31.4h.01M38.0 35.7h.01M23.7 4.5h.01M10.1 41.9h.01M43.2 44.4h.01M16.2 31.5h.01M38.4 30.8h.01M39.1 25.3h.01M31.4 32.9h.01M12.9 44.3h.01M45.9 3.6h.01M46.6 46.2h.01M32.1 2.1h.01M43.2 6.1h.01M46.5 32.0h.01M2.9 8.0h.01M30.5 27.3h.01M35.8 44.5h.01M10.5 0.2h.01M44.3 0.6h.01M42.1 5.6h.01M38.9 37.6h.01M42.1 26.4h.01M42.2 9.7h.01M32.2 15.9h.01M42.8 37.1h.01M22.6 25.3h.01M1.3 1.6h.01M28.5 23.5h.01M41.5 29.2h.01M6.7 17.4h.01M36.8 25.1h.01M0.5 40.2h.01M39.7 4.1h.01M26.1 18.3h.01M37.8 14.9h.01M11.2 23.4h.01M46.4 4.6h.01M5.5 29.8h.01M42.5 24.6h.01M20.8 41.2h.01M37.3 3.2h.01M42.3 9.4h.01M14.5 40.1h.01M20.3 38.3h.01M8.0 42.0h.01M8.5 7.2h.01M23.7 16.3h.01M26.0 43.4h.01M34.1 0.3h.01M15.0 26.2h.01M23.4 34.3h.01M23.2 3.6h.01M11.8 40.7h.01M17.1 36.8h.01M47.3 30.1h.01M32.5 29.3h.01M15.0 43.8h.01M22.4 43.7h.01M14.7 41.6h.01M37.8 29.4h.01M21.2 6.8h.01M37.0 17.4h.01M31.8 6.4h.01M4.0 6.9h.01M38.8 8.5h.01M43.3 17.9h.01M27.6 16.8h.01M29.8 4.5h.01M19.3 44.9h.01M8.6 31.4h.01M15.7 14.4h.01M1.1 1.0h.01M45.6 39.8h.01M38.5 38.7h.01M45.8 7.6h.01M28.0 23.8h.01M27.5 45.0h.01M36.5 46.5h.01M5.6 31.3h.01"/></pattern>
+    <path class="cut" d="M22 33H438"/><text class="cut" ${STICKER_TEXT}>Press the cat. Out comes a word.</text><text class="ink" ${STICKER_TEXT}>Press the cat. Out comes a word.</text><text fill="url(#specks)" ${STICKER_TEXT}>Press the cat. Out comes a word.</text></svg></p>`;
   function viewHome() {
     const L = curLevel(), LD = DATA[L];
-    const due = dueCards().length, learned = learnedCount(L), st = streak();
-    const started = Object.keys(state.cards).length;
-    const nScenes = LD.scenes.filter(s => !isToolbox(s)).length;
+    const learned = learnedCount(L), st = streak();
     const open = s => (state.found[s.id] || []).length < s.words.length;
     const first = LD.scenes.find(s => s.id === state.desk && open(s)) || LD.scenes.find(open) || LD.scenes[0];
     setView('home', L);
@@ -140,14 +143,14 @@
         <section class="intro">
           <p class="by">Alice-Jin’s</p>
           <h1>Words in Scenes</h1>
-          <p class="slogan">Press the cat. Out comes a word.</p>
-          <p class="lede">${levelWords(L)} ${L > 1 ? 'new ' : ''}words from HSK ${L}, in ${nScenes} everyday scenes. Follows the new HSK 3.0 word list.</p>
+          ${STICKER}
           <div class="levels" role="tablist">${LEVELS.map(n => `<button class="level${n === L ? ' on' : ''}" role="tab" aria-selected="${n === L}" data-level="${n}"><b>${NUM[n]}</b>HSK ${n}</button>`).join('')}</div>
-          ${started ? `<p class="tally">${learned} of ${levelWords(L)} learned${st > 1 ? `, ${st} days in a row` : ''}. ${due ? `<a href="#/review">Review ${due} word${due > 1 ? 's' : ''} now</a>` : 'Nothing to review right now.'}</p>` : ''}
+          ${learned ? `<p class="tally">${learned} of ${levelWords(L)} learned${st > 1 ? `, ${st} days in a row` : ''}</p>` : ''}
         </section>
         <div class="now"><button type="button" data-step="-1" aria-label="Previous scene">←</button><p id="now"></p><button type="button" data-step="1" aria-label="Next scene">→</button></div>
         <section class="desk" id="desk">
           <div class="sheet" id="sheet" role="button" tabindex="0" aria-label="Stamp a word from this scene"></div>
+          <div class="tail"><i id="tail"></i></div>
           <div class="bubble" id="bubble"></div>
           <p class="pressed" id="pressed"></p>
         </section>
@@ -178,14 +181,48 @@
   // "Pressed out" only means seen once. Learned still comes from review.
   const pressed = s => state.found[s.id] || (state.found[s.id] = []);
   const CHOPS_SHOWN = 40;
+  // Prints are drawn once as small bitmaps. A live SVG filter on each of them was recomputed on every bounce of the paper and made phones stutter.
+  const NOISE = 256;
+  const noiseTile = cell => {      // smooth tiling noise, 0..1
+    const n = NOISE / cell, g = Float32Array.from({ length: n * n }, Math.random), out = new Float32Array(NOISE * NOISE), ease = t => t * t * (3 - 2 * t);
+    for (let y = 0; y < NOISE; y++) for (let x = 0; x < NOISE; x++) {
+      const gx = Math.floor(x / cell), gy = Math.floor(y / cell), fx = ease(x / cell - gx), fy = ease(y / cell - gy), a = (gx + 1) % n, b = ((gy + 1) % n) * n, c = gy * n;
+      out[y * NOISE + x] = (g[c + gx] * (1 - fx) + g[c + a] * fx) * (1 - fy) + (g[b + gx] * (1 - fx) + g[b + a] * fx) * fy;
+    }
+    return out;
+  };
+  let grit = null, wobble = null;
+  const warmUp = () => { if (!grit) { grit = noiseTile(2); wobble = noiseTile(16); } };
+  function drawPrint(cv, chars, fs, line, ink) {
+    warmUp();
+    const k = Math.min(3, Math.max(2, devicePixelRatio || 1)), m = 5, px = line ? 13 : 8, pt = line ? 11 : 7, pb = line ? 14 : 10, lh = fs * 1.08;
+    const w = Math.ceil(fs + px * 2 + m * 2), h = Math.ceil(lh * chars.length + pt + pb + m * 2), W = Math.round(w * k), H = Math.round(h * k);
+    cv.width = W; cv.height = H; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    const src = document.createElement('canvas'); src.width = W; src.height = H;
+    const g = src.getContext('2d', { willReadFrequently: true }); g.scale(k, k);
+    g.fillStyle = ink; g.fillRect(m, m, w - m * 2, h - m * 2);
+    if (line) { g.fillStyle = '#fff'; g.fillRect(m + 5, m + 5, w - m * 2 - 10, h - m * 2 - 10); }
+    g.fillStyle = line ? ink : '#fff'; g.font = `900 ${fs}px "Noto Serif SC", "Songti SC", serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    chars.forEach((ch, i) => g.fillText(ch, w / 2, m + pt + lh * i + lh / 2 + fs * .38));
+    const a = new Uint32Array(g.getImageData(0, 0, W, H).data.buffer), c = cv.getContext('2d'), out = c.createImageData(W, H), b = new Uint32Array(out.data.buffer);
+    const ox = Math.random() * NOISE | 0, oy = Math.random() * NOISE | 0, q = NOISE - 1, d = 3.4 * k;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x / k + ox | 0, v = y / k + oy | 0, n = (v & q) * NOISE + (u & q), n2 = (v + 97 & q) * NOISE + (u + 53 & q);
+      if (grit[((y / k * 1.7 + oy | 0) & q) * NOISE + ((x / k * 1.7 + ox | 0) & q)] > .87) continue;      // where the seal paste did not take
+      const sx = x + (wobble[n] - .5) * d | 0, sy = y + (wobble[n2] - .5) * d | 0;
+      if (sx >= 0 && sy >= 0 && sx < W && sy < H) b[y * W + x] = a[sy * W + sx];
+    }
+    c.putImageData(out, 0, 0);
+  }
   function chopEl([id, x, y, rot, line], sheet) {
-    const c = document.createElement('div'), chars = [...WORDS[id].word];
-    c.className = 'chop' + (line ? ' line' : ''); c.style.setProperty('--r', rot + 'deg');
-    c.style.fontSize = (chars.length > 3 ? 30 : chars.length > 1 ? 38 : 52) * Math.min(1, sheet.clientWidth / 420) + 'px';
-    c.innerHTML = chars.map(ch => `<span>${esc(ch)}</span>`).join('');
-    c.dataset.id = id; sheet.appendChild(c);
+    const c = document.createElement('canvas'), word = WORDS[id].word, chars = [...word];
+    const fs = (chars.length > 3 ? 30 : chars.length > 1 ? 38 : 52) * Math.min(1, sheet.clientWidth / 420), ink = INK[curLevel()];
+    c.className = 'chop'; c.textContent = word; c.dataset.id = id; c.style.setProperty('--r', rot + 'deg');
+    const draw = () => drawPrint(c, chars, fs, line, ink), font = `900 ${fs}px "Noto Serif SC"`;
+    draw(); sheet.appendChild(c);
+    if (document.fonts && !document.fonts.check(font, word)) document.fonts.load(font, word).then(() => { if (c.isConnected) draw(); }).catch(() => {});
     // keep the whole print on the paper
-    const W = sheet.clientWidth, H = sheet.clientHeight, hw = c.offsetWidth / 2 + 8, hh = c.offsetHeight / 2 + 8;
+    const W = sheet.clientWidth, H = sheet.clientHeight, hw = parseFloat(c.style.width) / 2 + 3, hh = parseFloat(c.style.height) / 2 + 3;
     c.style.left = Math.max(hw, Math.min(W - hw, x * W)) + 'px'; c.style.top = Math.max(hh, Math.min(H - hh, y * H)) + 'px';
   }
   const catMark = `<svg class="toc-cat" viewBox="12 14 48 50" role="img" aria-label="All words pressed out">${CAT_FACE}</svg>`;
@@ -201,7 +238,9 @@
   function setUpDesk(scenes, first) {
     const desk = document.getElementById('desk'), sheet = document.getElementById('sheet');
     const bubble = document.getElementById('bubble'), tally = document.getElementById('pressed');
-    const seal = mountSeal(desk, $app.querySelector('h1'), x => bubble.style.setProperty('--tail', Math.max(24, Math.min(desk.clientWidth - 40, x)) + 'px'));
+    const tail = document.getElementById('tail'); let deskW = desk.clientWidth;
+    new ResizeObserver(() => { deskW = desk.clientWidth; }).observe(desk);
+    const seal = mountSeal(desk, $app.querySelector('h1'), x => { tail.style.transform = `translateX(${Math.max(24, Math.min(deskW - 40, x))}px)`; });
     const touch = matchMedia('(hover: none)').matches;
     const toc = $app.querySelector('.toc'), rows = [...toc.querySelectorAll('a')], now = document.getElementById('now');
     toc.insertAdjacentHTML('beforeend', `<li class="runner" aria-hidden="true"><svg viewBox="12 14 48 50">${CAT_AWAKE}</svg></li>`);
@@ -232,8 +271,8 @@
     function count() {
       const n = pressed(scene).length, all = scene.words.length;
       tallyRow();
-      tally.innerHTML = n === all ? `All ${all} pressed out. <a href="#/scene/${scene.id}">Now learn them</a>`
-        : n ? `<b>${n}</b> of ${all} words pressed out` : `${all} words are hiding in this scene`;
+      tally.innerHTML = `<span>${n === all ? `All ${all} pressed out.` : n ? `<b>${n}</b> of ${all} words pressed out` : `${all} words are hiding in this scene`}</span>
+        <a href="#/scene/${scene.id}">${n === all ? 'Now learn them' : 'See the word list'} →</a>`;
     }
     function lay(s) {      // picture, earlier stamps, and the big seal if the scene is complete
       sheet.insertAdjacentHTML('beforeend', `<div class="layer"><div class="lines"><img src="${lineArt(s)}" alt="${esc(s.en)} illustration"></div></div>`);
@@ -325,11 +364,18 @@
         const p = trail[0], leaving = p && e.clientX - p[0] > 12 && e.clientX - p[0] > Math.abs(e.clientY - p[1]) * .5;
         clearTimeout(timer); timer = setTimeout(() => show(s), leaving ? 420 : 60);
       });
+      // A click picks the scene for the cat. The word list has its own link under the sheet.
+      a.addEventListener('click', e => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault(); clearTimeout(timer); state.desk = s.id; save(); show(s);
+        const top = document.querySelector('.now').offsetParent ? document.querySelector('.now') : desk, r = sheet.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > innerHeight) top.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+      });
       a.addEventListener('pointerleave', () => clearTimeout(timer));
       a.addEventListener('focus', () => { if (a.matches(':focus-visible')) show(s); });
     });
     $app.querySelectorAll('.now button').forEach(b => b.onclick = () => show(scenes[(scenes.indexOf(wanted) + Number(b.dataset.step) + scenes.length) % scenes.length]));
-    show(first);
+    show(first); setTimeout(() => { warmUp(); drawPrint(document.createElement('canvas'), ['词'], 38, 0, '#000'); }, 300);   // so the first press is as quick as the rest
     if (!touch) setTimeout(() => scenes.forEach(s => { new Image().src = lineArt(s); }), 1200);
   }
 
