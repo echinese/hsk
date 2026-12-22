@@ -855,7 +855,7 @@
         g.font = `800 130px ${sans}`; g.fillText(`Day ${st}`, 70, 1085);
         g.font = `600 44px ${sans}`; g.fillText(`${learned} of ${total} HSK ${L} words`, 74, 1155);
         g.font = `500 32px ${sans}`; g.fillText('Learning Chinese with Alice-Jin', 74, 1235);
-        g.fillText(location.host + location.pathname.replace(/index\.html$/, ''), 74, 1280);
+        g.fillText(location.host + location.pathname.replace(/\/(index\.html)?$/, ''), 74, 1280);
         g.save(); g.translate(905, 1115); g.rotate(-.06); g.fillRect(-95, -95, 190, 190);
         g.fillStyle = ink; g.textAlign = 'center'; g.font = `900 78px ${zh}`; g.fillText('场景', 0, -12); g.fillText('学词', 0, 72); g.restore();
         cv.toBlob(resolve, 'image/png');
