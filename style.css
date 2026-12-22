@@ -228,10 +228,12 @@ mark { background: var(--ink); color: #fff; padding: 0 3px 1px; margin: 0 1px; }
 .dialog { background: #fff; padding: 28px 26px; max-width: 420px; width: 100%; }
 .dialog h2 { font-weight: 800; font-size: 32px; line-height: 1.05; letter-spacing: -.02em; margin: 0 0 10px; color: var(--ink); }
 .dialog p { margin: 0 0 16px; }
+.dialog .sign { font-weight: 700; margin-top: -8px; } .dialog h3 { font-size: 20px; margin: 20px 0 6px; color: var(--ink); } .dialog .small { margin: 12px 0; text-align: center; }
+.dialog button:disabled { opacity: .6; } .modal { overflow-y: auto; } .modal .dialog { margin: auto; }
 .dialog input { width: 100%; padding: 12px 14px; border: 2.5px solid var(--ink); border-radius: 0; font: inherit; font-size: 17px; margin-bottom: 12px; background: #fff; color: inherit; }
 .dialog .btn { width: 100%; text-align: center; }
 .dialog .later { display: block; margin: 14px auto 0; }
-.dialog .qr { width: 220px; height: 220px; object-fit: contain; margin: 4px 0 14px; }
+.dialog .qr { display: block; width: 220px; height: 220px; object-fit: contain; margin: 4px auto 14px; }
 .err { font-weight: 700; font-size: 15px; min-height: 1em; margin: -6px 0 8px; }
 .linkbtn { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }
 .foot { max-width: 1180px; margin: 0 auto; padding: 28px 28px 48px; font-size: 15px; }

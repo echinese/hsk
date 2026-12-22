@@ -105,25 +105,27 @@
     document.getElementById('topReview').innerHTML = 'Review' + (n ? `<span class="count">${n}</span>` : '');
   }
 
-  // ---------- study group (WeChat QR or a link) ----------
+  // ---------- learn with others: email first, then Alice-Jin's WeChat ----------
   function groupButton() {
-    if (CFG.WECHAT_QR) return `<button class="btn btn-line js-group" type="button">Join the study group</button>`;
-    if (CFG.COMMUNITY_URL) return `<a class="btn btn-line" href="${esc(CFG.COMMUNITY_URL)}" target="_blank" rel="noopener">Join the study group</a>`;
+    if (CFG.WECHAT_QR) return `<button class="btn btn-line js-group" type="button">Learn with others</button>`;
+    if (CFG.COMMUNITY_URL) return `<a class="btn btn-line" href="${esc(CFG.COMMUNITY_URL)}" target="_blank" rel="noopener">Learn with others</a>`;
     return '';
   }
-  function showGroup() {
-    const m = document.createElement('div'); m.className = 'modal';
-    m.innerHTML = `<div class="dialog center">
-      <h2>Study together</h2>
-      <p>Scan with WeChat to join Alice-Jin's study group: daily check-ins with other learners, and a direct line to me for questions, bugs and ideas.</p>
-      <img class="qr" src="${esc(CFG.WECHAT_QR)}" alt="WeChat QR code">
-      ${CFG.WECHAT_NOTE ? `<p class="small">${esc(CFG.WECHAT_NOTE)}</p>` : ''}
-      <button class="btn btn-ink" type="button">Close</button></div>`;
-    const close = () => m.remove();
-    m.onclick = e => { if (e.target === m || e.target.tagName === 'BUTTON') close(); };
-    document.body.appendChild(m);
+  function dialog(html) {
+    const m = document.getElementById('modal'); m.innerHTML = html; m.hidden = false; m.scrollTop = 0;
+    m.querySelectorAll('.js-close').forEach(b => b.onclick = () => { m.hidden = true; });
+    return m;
   }
-  document.addEventListener('click', e => { if (e.target.closest('.js-group')) showGroup(); });
+  function showWeChat(fresh) {
+    dialog(`<div class="dialog center">
+      ${fresh ? `<h2>Check your inbox</h2><p>Click the link in my email to confirm. If you don't see it, look in spam.</p>` : ''}
+      ${CFG.WECHAT_QR ? `${fresh ? '<h3>Then say hi on WeChat</h3>' : '<h2>Say hi on WeChat</h2>'}
+      <img class="qr" src="${esc(CFG.WECHAT_QR)}" alt="Alice-Jin's WeChat QR code">
+      <p>${esc(CFG.WECHAT_NOTE)}</p>
+      <p class="small">On your phone? Take a screenshot, then open it with Scan in WeChat.</p>` : ''}
+      <button class="btn btn-ink js-close" type="button">Done</button></div>`);
+  }
+  document.addEventListener('click', e => { if (e.target.closest('.js-group')) state.email || !CFG.KIT_FORM_ID ? showWeChat() : askEmail(); });
 
   // ---------- views ----------
   // The slogan is a sticker cut out along its letters, printed in grainy ink. textLength keeps the cut in place whatever font has loaded.
@@ -467,32 +469,48 @@
   }
 
   // ---------- email ----------
-  function needEmail() { return !!CFG.KIT_FORM_ID && !state.email && !(state.emailSkipped && !CFG.EMAIL_REQUIRED); }
-  function askEmail(next) {
-    const m = document.getElementById('modal');
-    m.innerHTML = `<form class="dialog" id="emailForm">
-      <h2>Save your progress</h2>
-      <p>Leave your email and Alice-Jin will send you a short weekly reminder to review — plus new scenes when they're ready. No spam, unsubscribe any time.</p>
-      <input type="email" id="emailInput" placeholder="you@example.com" autocomplete="email" required>
-      <div class="err" id="emailErr"></div>
-      <button class="btn btn-ink" type="submit">Start reviewing</button>
-      ${CFG.EMAIL_REQUIRED ? '' : '<button class="linkbtn later" type="button" id="emailLater">Not now</button>'}
-    </form>`;
-    m.hidden = false;
-    document.getElementById('emailInput').focus();
-    document.getElementById('emailForm').onsubmit = async e => {
-      e.preventDefault();
-      const email = document.getElementById('emailInput').value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { document.getElementById('emailErr').textContent = 'Please check your email address.'; return; }
-      state.email = email; save();
-      if (CFG.KIT_FORM_ID) {
-        const fd = new FormData(); fd.append('email_address', email);
-        fetch('https://app.kit.com/forms/' + encodeURIComponent(CFG.KIT_FORM_ID) + '/subscriptions', { method: 'POST', body: fd, mode: 'no-cors' }).catch(() => {});
-      }
-      m.hidden = true; toast('Thanks! Check your inbox to confirm.'); next();
+  // Asked once by itself, after a finished review. The buttons on the finish page and in the footer open it any time.
+  const needEmail = () => !!CFG.KIT_FORM_ID && !state.email && !state.emailSkipped;
+  // Kit answers with a status: success, failed, or quarantined (the visitor has to pass Kit's own check first).
+  async function subscribe(email) {
+    const fd = new FormData(); fd.append('email_address', email);
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
+    try {
+      const r = await fetch('https://app.kit.com/forms/' + encodeURIComponent(CFG.KIT_FORM_ID) + '/subscriptions', { method: 'POST', body: fd, headers: { Accept: 'application/json' }, signal: stop.signal });
+      const d = await r.json();
+      if (r.ok && d.status === 'success') return { ok: true };
+      if (d.status === 'quarantined' && /^https:\/\/app\.(kit|convertkit)\.com\//.test(d.url)) return { check: d.url };
+    } catch (e) { /* offline, blocked or not JSON: reported below */ } finally { clearTimeout(t); }
+    return {};
+  }
+  function askEmail() {
+    const m = dialog(`<form class="dialog" id="emailForm" novalidate>
+      <h2>Learning Chinese on your own?</h2>
+      <p>Leave your email and I'll send you my letters about Chinese.${CFG.WECHAT_QR ? " I'm also gathering learners on WeChat for a small study group, and you can be one of the first." : ''}</p>
+      <p class="sign">Alice-Jin</p>
+      <input type="email" id="emailInput" placeholder="you@example.com" autocomplete="email" aria-label="Your email" aria-describedby="emailErr">
+      <div class="err" id="emailErr" role="alert"></div>
+      <button class="btn btn-ink" type="submit">Count me in</button>
+      <button class="linkbtn later" type="button" id="emailLater">Not now</button>
+      <p class="small">Free. Unsubscribe any time.</p>
+    </form>`);
+    const form = m.firstElementChild, input = form.querySelector('input'), err = form.querySelector('.err'), go = form.querySelector('[type=submit]');
+    input.focus({ preventScroll: true });
+    form.onsubmit = async e => {
+      e.preventDefault(); if (go.disabled) return;
+      const email = input.value.trim(); err.textContent = '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Please check your email address.'; return; }
+      go.disabled = true; go.textContent = 'Sending…';
+      const r = await subscribe(email);
+      if (!form.isConnected || m.hidden) { if (r.ok) { state.email = email; save(); } return; }
+      go.disabled = false; go.textContent = 'Count me in';
+      const done = () => { state.email = email; save(); showWeChat(true); };
+      if (r.ok) return done();
+      if (!r.check) { err.textContent = "That didn't go through. Please check the address and your connection, then try again."; return; }
+      err.innerHTML = `One more step: <a href="${esc(r.check)}" target="_blank" rel="noopener">show you're not a robot</a>, then come back here.`;
+      err.querySelector('a').onclick = () => setTimeout(done, 600);
     };
-    const later = document.getElementById('emailLater');
-    if (later) later.onclick = () => { state.emailSkipped = true; save(); m.hidden = true; next(); };
+    form.querySelector('#emailLater').onclick = () => { state.emailSkipped = true; save(); m.hidden = true; };
   }
 
   // ---------- review ----------
@@ -506,7 +524,6 @@
       $app.innerHTML = `<div class="empty"><p>You haven't added any words yet.</p><a class="btn btn-ink" href="#/scene/${DATA[curLevel()].scenes[0].id}">Start with Scene 1</a></div>`;
       return;
     }
-    if (needEmail()) { $app.innerHTML = ''; return askEmail(viewReview); }
     if (!session || (!session.queue.length && session.finished)) startSession();
     if (!session.total) {
       const next = Object.values(state.cards).reduce((a, c) => (!a || c.due < a) ? c.due : a, null);
@@ -795,6 +812,8 @@
         ${groupButton()}
         <a class="btn btn-line" href="#/">Back to scenes</a>
       </div></div>`;
+    const page = $app.firstElementChild;
+    if (needEmail()) setTimeout(() => { if (page.isConnected && needEmail() && document.getElementById('modal').hidden) askEmail(); }, 1800);   // let them enjoy the finish first
     const lastScene = sceneOf(Object.keys(state.cards).filter(id => WORDS[id]).sort((a, b) => (state.cards[b].last_review || 0) - (state.cards[a].last_review || 0))[0]);
     const L = lastScene ? lastScene.level : curLevel(), learned = learnedCount(L), total = levelWords(L);
     makeShareCard(lastScene, st, learned, today, L, total).then(blob => {
