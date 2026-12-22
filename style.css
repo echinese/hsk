@@ -233,6 +233,8 @@ mark { background: var(--ink); color: #fff; padding: 0 3px 1px; margin: 0 1px; }
 .dialog input { width: 100%; padding: 12px 14px; border: 2.5px solid var(--ink); border-radius: 0; font: inherit; font-size: 17px; margin-bottom: 12px; background: #fff; color: inherit; }
 .dialog .btn { width: 100%; text-align: center; }
 .dialog .later { display: block; margin: 14px auto 0; }
+.dialog.center { text-align: center; }
+@media (hover: hover) and (pointer: fine) { .phone-only { display: none; } }
 .dialog .qr { display: block; width: 220px; height: 220px; object-fit: contain; margin: 4px auto 14px; }
 .err { font-weight: 700; font-size: 15px; min-height: 1em; margin: -6px 0 8px; }
 .linkbtn { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }

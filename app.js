@@ -116,13 +116,21 @@
     m.querySelectorAll('.js-close').forEach(b => b.onclick = () => { m.hidden = true; });
     return m;
   }
-  function showWeChat(fresh) {
+  // The email is the whole job: this page only says "done". The group is an extra they can open if they like.
+  function showThanks() {
+    const m = dialog(`<div class="dialog center">
+      <h2>Check your inbox</h2>
+      <p>Tap the link in my email and you're in. No email? Look in spam.</p>
+      <button class="btn btn-ink js-close" type="button">Done</button>
+      ${CFG.WECHAT_QR ? `<button class="linkbtn later" type="button" id="meetOthers">Meet other learners</button>` : ''}</div>`);
+    const meet = m.querySelector('#meetOthers'); if (meet) meet.onclick = showWeChat;
+  }
+  function showWeChat() {
     dialog(`<div class="dialog center">
-      ${fresh ? `<h2>Check your inbox</h2><p>Click the link in my email to confirm. If you don't see it, look in spam.</p>` : ''}
-      ${CFG.WECHAT_QR ? `${fresh ? '<h3>Then say hi on WeChat</h3>' : '<h2>Say hi on WeChat</h2>'}
-      <img class="qr" src="${esc(CFG.WECHAT_QR)}" alt="Alice-Jin's WeChat QR code">
+      <h2>Learn together</h2>
       <p>${esc(CFG.WECHAT_NOTE)}</p>
-      <p class="small">On your phone? Take a screenshot, then open it with Scan in WeChat.</p>` : ''}
+      <img class="qr" src="${esc(CFG.WECHAT_QR)}" alt="Alice-Jin's WeChat QR code">
+      <p class="small phone-only">On your phone? Screenshot this, then open it with Scan in WeChat.</p>
       <button class="btn btn-ink js-close" type="button">Done</button></div>`);
   }
   document.addEventListener('click', e => { if (e.target.closest('.js-group')) state.email || !CFG.KIT_FORM_ID ? showWeChat() : askEmail(); });
@@ -504,7 +512,7 @@
       const r = await subscribe(email);
       if (!form.isConnected || m.hidden) { if (r.ok) { state.email = email; save(); } return; }
       go.disabled = false; go.textContent = 'Count me in';
-      const done = () => { state.email = email; save(); showWeChat(true); };
+      const done = () => { state.email = email; save(); showThanks(); };
       if (r.ok) return done();
       if (!r.check) { err.textContent = "That didn't go through. Please check the address and your connection, then try again."; return; }
       err.innerHTML = `One more step: <a href="${esc(r.check)}" target="_blank" rel="noopener">show you're not a robot</a>, then come back here.`;
