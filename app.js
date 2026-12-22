@@ -7,7 +7,7 @@
   const $app = document.getElementById('app');
   const PLAY_ICON = '<svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg>';
 
-  const LEVELS = [1, 2];    // HSK levels on the site; each has data/hsk<N>.json
+  const LEVELS = [1, 2, 3];  // HSK levels on the site; each has data/hsk<N>.json
   let DATA = null;          // { 1: { scenes }, 2: { scenes } }
   let SCENES = [];          // all scenes of all levels (with .level)
   let WORDS = {};           // id -> word (with sceneId)
@@ -125,7 +125,8 @@
     $app.innerHTML = `
       <section class="hero">
         <div class="level-tabs" role="tablist">${LEVELS.map(n => `<button class="level-tab${n === L ? ' on' : ''}" role="tab" aria-selected="${n === L}" data-level="${n}">HSK ${n}</button>`).join('')}</div>
-        <div class="eyebrow">HSK ${L} · ${levelWords(L)} words · ${nScenes} scenes</div>
+        <div class="eyebrow">HSK ${L} · ${levelWords(L)} ${L > 1 ? 'new ' : ''}words · ${nScenes} scenes</div>
+        <div class="syllabus">Follows the new <b>HSK 3.0 syllabus</b> (2025 edition)</div>
         <h1>Learn Chinese words<br>where they live.</h1>
         <p>Every word sits inside an everyday scene. Look at the picture, hear it in Alice-Jin's voice, read it in a real sentence, then let smart review bring it back right before you forget.</p>
         <div class="stats">
@@ -273,9 +274,10 @@
   // A wrong option must never also be a right answer.
   // Listen: no option may sound exactly the same (他/她/它, 是/事, 在/再 ...).
   // Fill in the blank: no option may fit the same slot, so options come from a different
-  // word class (nouns, pronouns and numbers count as one class; verbs and adjectives as another).
+  // word class (nouns, pronouns and numbers count as one class; verbs and adjectives as another;
+  // adverbs, conjunctions and prepositions as a third, since 如果/其实/为了 can all open a sentence).
   const sound = w => w.pinyin.toLowerCase().replace(/[^a-zü\u0300-\u036f\u00c0-\u024f]/g, '');
-  const CLASS = { n: 'nom', pron: 'nom', num: 'nom', v: 'pred', adj: 'pred' };
+  const CLASS = { n: 'nom', pron: 'nom', num: 'nom', v: 'pred', adj: 'pred', adv: 'func', conj: 'func', prep: 'func' };
   const classes = w => new Set(String(w.pos).toLowerCase().split('/').map(p => {
     const t = p.trim().replace(/\.$/, '').split(/[\s.]/)[0];
     return CLASS[t] || t;
@@ -625,7 +627,7 @@
   }
   window.addEventListener('hashchange', () => { if (location.hash !== '#/review') session = null; route(); });
 
-  Promise.all(LEVELS.map(L => fetch(`data/hsk${L}.json?v=3`).then(r => r.json()))).then(all => {
+  Promise.all(LEVELS.map(L => fetch(`data/hsk${L}.json?v=5`).then(r => r.json()))).then(all => {
     DATA = {};
     all.forEach((d, i) => {
       const L = LEVELS[i]; DATA[L] = d;
