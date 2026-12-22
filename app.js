@@ -18,10 +18,10 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
-      s.cards = s.cards || {}; s.days = s.days || {}; s.started = s.started || {}; s.found = s.found || {};
+      s.cards = s.cards || {}; s.days = s.days || {}; s.started = s.started || {}; s.found = s.found || {}; s.allOut = s.allOut || {};
       for (const id in s.cards) reviveCard(s.cards[id]);
       return s;
-    } catch (e) { return { cards: {}, days: {}, started: {}, found: {} }; }
+    } catch (e) { return { cards: {}, days: {}, started: {}, found: {}, allOut: {} }; }
   }
   function reviveCard(c) {
     c.due = new Date(c.due);
@@ -150,6 +150,7 @@
         <div class="now"><button type="button" data-step="-1" aria-label="Previous scene">←</button><p id="now"></p><button type="button" data-step="1" aria-label="Next scene">→</button></div>
         <section class="desk" id="desk">
           <div class="sheet" id="sheet" role="button" tabindex="0" aria-label="Stamp a word from this scene"></div>
+          <div class="score" id="score" role="img"><p><b>0</b><span></span></p><i><u></u></i><small>all hiding</small></div>
           <div class="tail"><i id="tail"></i></div>
           <div class="bubble" id="bubble"></div>
           <p class="pressed" id="pressed"></p>
@@ -157,7 +158,7 @@
         <ol class="toc">
           ${LD.scenes.map((s, i) => {
             const n = sceneProgress(s), all = s.words.length;
-            return `<li><a href="#/scene/${s.id}" data-i="${i}"><span class="toc-n">${isToolbox(s) ? '＋' : i + 1}</span><span class="toc-t"><span class="toc-en">${esc(s.en)}</span><span class="toc-zh" lang="zh">${esc(s.zh)}</span></span><span class="toc-now"></span>${pressed(s).length === all ? catMark : ''}${n ? `<span class="toc-p">${n === all ? 'all learned' : `${n}/${all} learned`}</span>` : ''}</a></li>`;
+            return `<li><a href="#/scene/${s.id}" data-i="${i}"><span class="toc-n">${isToolbox(s) ? '＋' : i + 1}</span><span class="toc-t"><span class="toc-en">${esc(s.en)}</span><span class="toc-zh" lang="zh">${esc(s.zh)}</span></span><span class="toc-now"></span>${pressed(s).length === all || state.allOut[s.id] ? catMark : ''}${n ? `<span class="toc-p">${n === all ? 'all learned' : `${n}/${all} learned`}</span>` : ''}</a></li>`;
           }).join('')}
         </ol>
       </div>`;
@@ -223,7 +224,11 @@
     if (document.fonts && !document.fonts.check(font, word)) document.fonts.load(font, word).then(() => { if (c.isConnected) draw(); }).catch(() => {});
     // keep the whole print on the paper
     const W = sheet.clientWidth, H = sheet.clientHeight, hw = parseFloat(c.style.width) / 2 + 3, hh = parseFloat(c.style.height) / 2 + 3;
-    c.style.left = Math.max(hw, Math.min(W - hw, x * W)) + 'px'; c.style.top = Math.max(hh, Math.min(H - hh, y * H)) + 'px';
+    let cx = Math.max(hw, Math.min(W - hw, x * W)), cy = Math.max(hh, Math.min(H - hh, y * H));
+    // and out of the corner where the score is, by the shorter way
+    const sc = document.getElementById('score'), dx = cx + hw + 3 - (W - sc.offsetWidth), dy = sc.offsetHeight - (cy - hh - 3);
+    if (dx > 0 && dy > 0) { if (dx < dy) cx -= dx; else cy += dy; }
+    c.style.left = cx + 'px'; c.style.top = cy + 'px';
   }
   const catMark = `<svg class="toc-cat" viewBox="12 14 48 50" role="img" aria-label="All words pressed out">${CAT_FACE}</svg>`;
   const bigChop = s => `<div class="big-chop"><svg viewBox="12 14 48 50" aria-hidden="true">${CAT_AWAKE}</svg><b>ALL ${s.words.length}</b></div>`;
@@ -237,9 +242,9 @@
 
   function setUpDesk(scenes, first) {
     const desk = document.getElementById('desk'), sheet = document.getElementById('sheet');
-    const bubble = document.getElementById('bubble'), tally = document.getElementById('pressed');
+    const bubble = document.getElementById('bubble'), tally = document.getElementById('pressed'), score = document.getElementById('score');
     const tail = document.getElementById('tail'); let deskW = desk.clientWidth;
-    new ResizeObserver(() => { deskW = desk.clientWidth; }).observe(desk);
+    new ResizeObserver(() => { deskW = desk.clientWidth; sheet.querySelectorAll('.lines').forEach(place); }).observe(desk);
     const seal = mountSeal(desk, $app.querySelector('h1'), x => { tail.style.transform = `translateX(${Math.max(24, Math.min(deskW - 40, x))}px)`; });
     const touch = matchMedia('(hover: none)').matches;
     const toc = $app.querySelector('.toc'), rows = [...toc.querySelectorAll('a')], now = document.getElementById('now');
@@ -247,6 +252,14 @@
     const runner = toc.lastElementChild;
     let scene = null, wanted = null, nap = 0, over = false, finale = 0;
 
+    // The picture as large as it can be without going under the score: below it, or to the left of it.
+    function place(box) {
+      const ratio = Number(box.dataset.ratio); if (!ratio) return;
+      const W = sheet.clientWidth, H = sheet.clientHeight, m = W * .03, sw = score.offsetWidth - 8, sh = score.offsetHeight - 4;
+      const under = Math.min(W - m * 2, (H - sh - m) * ratio), beside = Math.min(W - sw - m, (H - m * 2) * ratio), left = beside >= under;
+      const w = Math.max(under, beside), h = w / ratio;
+      box.style.cssText = `width:${w}px;height:${h}px;left:${left ? m + (W - sw - m - w) / 2 : (W - w) / 2}px;top:${left ? (H - h) / 2 : sh + (H - sh - m - h) / 2}px`;
+    }
     // Count next to the marked scene, left out where it would push the row onto a second line.
     function tallyRow() {
       rows.forEach((r, i) => {
@@ -268,15 +281,38 @@
       if (first) return; tick(i);
       if (!reduceMotion()) runner.animate([{ transform: `translateY(${from - to}px)` }, { transform: `translate(-9px,${(from - to) * .45}px) rotate(${to > from ? 14 : -14}deg) scale(1.15,.92)`, offset: .5 }, { transform: 'translateY(0) scale(.9,1.12)', offset: .82 }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.4,0,.3,1)' });
     }
-    function count() {
+    function count(bump) {
       const n = pressed(scene).length, all = scene.words.length;
       tallyRow();
-      tally.innerHTML = `<span>${n === all ? `All ${all} pressed out.` : n ? `<b>${n}</b> of ${all} words pressed out` : `${all} words are hiding in this scene`}</span>
-        <a href="#/scene/${scene.id}">${n === all ? 'Now learn them' : 'See the word list'} →</a>`;
+      const [num, of, bar, left] = ['b', 'span', 'u', 'small'].map(q => score.querySelector(q)), up = bump && num.textContent !== String(n);
+      num.textContent = n; of.textContent = '/' + all; bar.style.transform = `scaleX(${n / all})`;
+      left.textContent = n === all ? 'all out!' : n ? `${all - n} to go` : 'all hiding';
+      score.classList.toggle('full', n === all); score.setAttribute('aria-label', `${n} of ${all} words pressed out`);
+      if (up && !reduceMotion()) num.animate([{ transform: 'translateY(-5px) scale(1.35)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+      tally.innerHTML = `<a href="#/scene/${scene.id}">${n === all ? 'Now learn them' : 'See the word list'} →</a>${n === all ? '<button class="linkbtn" type="button" id="again">Play again</button>' : ''}`;
+      if (n === all) document.getElementById('again').onclick = playAgain;
     }
-    function lay(s) {      // picture, earlier stamps, and the big seal if the scene is complete
-      sheet.insertAdjacentHTML('beforeend', `<div class="layer"><div class="lines"><img src="${lineArt(s)}" alt="${esc(s.en)} illustration"></div></div>`);
-      const el = sheet.lastElementChild, mine = pressed(s);
+    // A clean sheet of the same scene. The cat in the list stays: that scene has been completed once.
+    function playAgain() {
+      const s = scene; if (wanted !== s) return;
+      clearTimeout(finale); state.allOut[s.id] = 1; state.found[s.id] = []; state.desk = s.id; save();
+      turn(s, sheet.lastElementChild.querySelector('img'), 'Fresh paper! Press me again.');
+      const r = sheet.getBoundingClientRect(); if (r.top < 0) desk.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+    }
+    // The cat lands and the new sheet spreads out from under it.
+    function turn(s, im, line) {
+      seal.press(sheet.clientWidth / 2, sheet.clientHeight / 2, (px, py) => {
+        if (wanted !== s) return;
+        const old = [...sheet.children], el = lay(s, im), clear = () => old.forEach(o => o.remove());
+        if (line) bubble.firstElementChild.textContent = line;
+        if (reduceMotion()) clear();
+        else el.animate([{ clipPath: `circle(4% at ${px}px ${py}px)` }, { clipPath: `circle(150% at ${px}px ${py}px)` }], { duration: 380, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = clear;
+        if (!over) setTimeout(() => { if (!over) seal.rest(); }, 380);
+      });
+    }
+    function lay(s, im) {      // picture, earlier stamps, and the big seal if the scene is complete
+      sheet.insertAdjacentHTML('beforeend', `<div class="layer"><div class="lines" data-ratio="${im.naturalWidth / im.naturalHeight || 1}"><img src="${lineArt(s)}" alt="${esc(s.en)} illustration"></div></div>`);
+      const el = sheet.lastElementChild, mine = pressed(s); place(el.querySelector('.lines'));
       mine.slice(-CHOPS_SHOWN).forEach(e => chopEl(e, el));
       if (mine.length === s.words.length) el.insertAdjacentHTML('beforeend', bigChop(s));
       scene = s; count(); bubble.className = 'bubble';
@@ -290,14 +326,8 @@
       const ready = im.decode ? im.decode().catch(() => {}) : Promise.resolve();
       ready.then(() => {
         if (wanted !== s || !sheet.isConnected) return;
-        if (!scene) return lay(s);
-        seal.press(sheet.clientWidth / 2, sheet.clientHeight / 2, (px, py) => {
-          if (wanted !== s) return;
-          const old = [...sheet.children], el = lay(s), clear = () => old.forEach(o => o.remove());
-          if (reduceMotion()) clear();
-          else el.animate([{ clipPath: `circle(4% at ${px}px ${py}px)` }, { clipPath: `circle(150% at ${px}px ${py}px)` }], { duration: 380, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = clear;
-          if (!over) setTimeout(() => { if (!over) seal.rest(); }, 380);
-        });
+        if (!scene) return lay(s, im);
+        turn(s, im);
       });
     }
 
@@ -315,7 +345,7 @@
         layer.querySelectorAll(`.chop[data-id="${w.id}"]`).forEach(c => c.remove()); chopEl(entry, layer);
         const chops = layer.querySelectorAll('.chop'); if (chops.length > CHOPS_SHOWN) chops[0].remove();
         if (!reduceMotion()) sheet.animate([{ transform: 'translateY(3px)' }, { transform: 'none' }], { duration: 140 });
-        say(w); count();
+        say(w); count(true);
         setTimeout(() => play(wordAudio(w.id)), 120);
         if (touch) setTimeout(() => seal.rest(), 650);   // no pointer to follow: get out of the way of the print
         if (left.length === 1) finale = setTimeout(() => {

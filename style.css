@@ -88,7 +88,7 @@ body[data-view="home"] :is(.topbar, main, .foot) { max-width: 1520px; }
 .sheet, .bubble { will-change: transform; }
 .sheet { position: relative; height: clamp(380px, 100vh - 290px, 760px); background: #fff; overflow: hidden; cursor: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .layer { position: absolute; inset: 0; background: #fff; }
-.lines { position: absolute; inset: 5% 7%; }
+.lines { position: absolute; }
 .lines img { width: 100%; height: 100%; object-fit: contain; }
 .py, .w-py, .ex-py { font-family: var(--py); }
 .chop { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); pointer-events: none; }
@@ -114,9 +114,17 @@ body[data-view="home"] :is(.topbar, main, .foot) { max-width: 1520px; }
 .bubble .word .py { margin-right: 5px; }
 .bubble .ex .play { margin-left: -8px; }
 mark { background: var(--ink); color: #fff; padding: 0 3px 1px; margin: 0 1px; }
+/* how many of this scene's words are out, in the corner of the paper */
+.score { position: absolute; top: 0; right: 0; width: 106px; padding: 10px 12px 8px 8px; background: #fff; color: var(--ink); text-align: right; pointer-events: none; z-index: 2; line-height: 1; }
+.score p { font-weight: 800; font-size: 18px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.score b { display: inline-block; font-size: 33px; font-weight: 800; transform-origin: 100% 80%; }
+.score i { display: block; height: 7px; margin: 5px 0 4px; border: 2px solid var(--ink); }
+.score u { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: 0 0; transition: transform .3s; }
+.score small { display: block; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.score.full { background: var(--ink); color: #fff; } .score.full i { border-color: #fff; } .score.full u { background: #fff; }
 .pressed { margin-top: 12px; font-size: 17px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .pressed a { padding: 6px 0; margin: -6px 0; }
-.pressed a { font-weight: 700; }
+.pressed a { font-weight: 700; } .pressed .linkbtn { color: inherit; font: inherit; font-weight: 700; padding: 6px 0; margin: -6px 0; cursor: pointer; }
 .big-chop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-9deg); background: #fff; color: #fff; padding: 12px 26px 18px; text-align: center; white-space: nowrap; box-shadow: 0 0 0 7px #fff; pointer-events: none; will-change: transform; }
 .big-chop::before { content: ''; position: absolute; inset: 0; background: var(--ink); filter: url(#worn); }
 .big-chop svg, .big-chop b { position: relative; will-change: transform; }
@@ -236,7 +244,7 @@ mark { background: var(--ink); color: #fff; padding: 0 3px 1px; margin: 0 1px; }
   .now { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 22px; max-width: 480px; }
   .now p { text-align: center; font-size: 19px; line-height: 1.2; } .now span { font-family: var(--zh); font-weight: 600; font-size: 16px; white-space: nowrap; }
   .now button { background: none; border: 2.5px solid #fff; width: 44px; height: 40px; font-size: 20px; font-weight: 700; flex: none; }
-  .sheet { height: auto; aspect-ratio: 1 / .9; }
+  .sheet { height: auto; aspect-ratio: 1; }
   .toc { margin-top: 14px; }
   .toc a { gap: 8px; padding: 7px 0; } .toc-en { font-size: clamp(20px, 5.9vw, 30px); white-space: nowrap; } .toc-zh { font-size: 15px; } .toc-n { width: 20px; }
   .words { columns: 1; }
@@ -247,6 +255,7 @@ mark { background: var(--ink); color: #fff; padding: 0 3px 1px; margin: 0 1px; }
   .topbar { padding: 14px 18px; } main { padding: 0 18px 40px; } .foot { padding: 24px 18px 40px; }
   .brand-en { display: none; }
   .intro h1 { font-size: min(56px, 11.6vw); }
+  .score { width: 82px; padding: 7px 8px 6px 6px; } .score p { font-size: 14px; } .score b { font-size: 25px; } .score i { height: 6px; margin: 4px 0 3px; } .score small { font-size: 12px; }
   .big-chop { padding: 8px 18px 12px; } .big-chop svg { width: 68px; height: 70px; } .big-chop b { font-size: 32px; }
   main { overflow-x: clip; } .slogan { margin-top: 10px; }
   .levels { gap: min(16px, 3vw); margin-top: 26px; } .level { gap: 7px; font-size: min(16px, 4.4vw); white-space: nowrap; } .level b { width: 40px; height: 40px; }
