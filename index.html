@@ -3,25 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>HSK in Scenes · Learn Chinese words with Alice-Jin</title>
+<title>Words in Scenes · HSK 1–3 Chinese vocabulary with Alice-Jin</title>
 <meta name="description" content="Learn HSK 1, 2 and 3 words (new HSK 3.0 syllabus) through everyday scenes. Illustrations, Alice-Jin's voice, example sentences and smart review. Free, no sign-up.">
-<meta name="theme-color" content="#FBF8F3">
+<meta name="theme-color" content="#CB2B16">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' fill='%23CB2B16'/%3E%3Ctext x='32' y='47' font-size='42' font-weight='900' text-anchor='middle' fill='%23fff' font-family='Songti SC,serif'%3E学%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
-<body>
+<body data-view="home" data-level="1">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
+<filter id="worn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="3" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 7.1" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in" result="c"/><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9" result="w"/><feDisplacementMap in="c" in2="w" scale="5"/></filter></svg>
 <header class="topbar">
-  <a href="#/" class="brand"><span class="brand-zh">场景学词</span><span class="brand-en">HSK in Scenes</span></a>
+  <a href="#/" class="brand"><span class="brand-zh">场景学词</span><span class="brand-en">Words in Scenes</span></a>
   <div class="top-right"><button type="button" class="speed-btn" id="speedBtn">Speed 1×</button>
   <a href="#/review" class="top-review" id="topReview">Review</a></div>
 </header>
 <main id="app" aria-live="polite"></main>
 <footer class="foot">
   <p>Words, sentences and illustrations come from Alice-Jin's <a id="bookLink" href="#" target="_blank" rel="noopener">HSK Vocabulary Guides</a>.
-  All audio is Alice-Jin's voice. Most clips are recreated with AI from real recordings.</p>
-  <p>Word lists follow the new HSK 3.0 syllabus (2025 edition): 300 words for HSK 1, 200 more for HSK 2 and 500 more for HSK 3. “HSK 3.0” is the name of the new exam standard, not level 3.</p>
+  All audio is Alice-Jin's voice.</p>
+  <p>Word lists follow the new HSK 3.0 syllabus.</p>
   <p id="groupLine" hidden>Want to study with others? <button class="linkbtn js-group" type="button">Join the WeChat study group</button></p>
   <p id="contactLine" hidden>Questions, a bug, or an idea? <a id="contactLink" href="#">Contact me</a> — I read every message.</p>
   <p>Your progress stays on this device. <button class="linkbtn" id="exportBtn">Back up progress</button> · <button class="linkbtn" id="importBtn">Restore</button></p>
@@ -31,6 +34,7 @@
 <div id="modal" class="modal" hidden></div>
 <script src="config.js?v=13"></script>
 <script src="vendor/ts-fsrs.umd.js"></script>
-<script src="app.js?v=16"></script>
+<script src="seal.js?v=4"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

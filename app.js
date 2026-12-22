@@ -18,10 +18,10 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
-      s.cards = s.cards || {}; s.days = s.days || {}; s.started = s.started || {};
+      s.cards = s.cards || {}; s.days = s.days || {}; s.started = s.started || {}; s.found = s.found || {};
       for (const id in s.cards) reviveCard(s.cards[id]);
       return s;
-    } catch (e) { return { cards: {}, days: {}, started: {} }; }
+    } catch (e) { return { cards: {}, days: {}, started: {}, found: {} }; }
   }
   function reviveCard(c) {
     c.due = new Date(c.due);
@@ -63,6 +63,16 @@
   }
   const curLevel = () => (DATA && DATA[state.level]) ? state.level : LEVELS[0];
   const levelWords = L => DATA[L].scenes.reduce((n, s) => n + s.words.length, 0);
+  // Each level is printed in one pigment used for seal paste and painting: cinnabar, malachite, azurite.
+  const INK = { 1: '#CB2B16', 2: '#0B6B4C', 3: '#2A3F9D' };
+  const NUM = { 1: '一', 2: '二', 3: '三' };
+  function setView(view, L) {
+    document.body.dataset.view = view; document.body.dataset.level = L;
+    document.querySelector('meta[name=theme-color]').content = view === 'home' ? INK[L] : '#FFFFFF';
+  }
+  // An illustration printed in one ink. Its real colours come in as the scene's words are learned.
+  const print = (s, cls = '', colour = 0) => `<div class="print ${cls}"><img src="${s.image}" alt="${esc(s.en)} illustration">${colour ? `<img class="colour" src="${s.image}" alt="" style="opacity:${colour}">` : ''}</div>`;
+  const lineArt = s => s.image.replace('img/', 'img/line/');   // black lines only: on the home sheet, colour belongs to the stamps
   const isToolbox = s => /grammar$/.test(s.id);
   function streak() {
     let n = 0; const d = new Date();
@@ -98,8 +108,8 @@
 
   // ---------- study group (WeChat QR or a link) ----------
   function groupButton() {
-    if (CFG.WECHAT_QR) return `<button class="btn btn-ghost js-group" type="button">Join the study group</button>`;
-    if (CFG.COMMUNITY_URL) return `<a class="btn btn-ghost" href="${esc(CFG.COMMUNITY_URL)}" target="_blank" rel="noopener">Join the study group</a>`;
+    if (CFG.WECHAT_QR) return `<button class="btn btn-line js-group" type="button">Join the study group</button>`;
+    if (CFG.COMMUNITY_URL) return `<a class="btn btn-line" href="${esc(CFG.COMMUNITY_URL)}" target="_blank" rel="noopener">Join the study group</a>`;
     return '';
   }
   function showGroup() {
@@ -109,7 +119,7 @@
       <p>Scan with WeChat to join Alice-Jin's study group: daily check-ins with other learners, and a direct line to me for questions, bugs and ideas.</p>
       <img class="qr" src="${esc(CFG.WECHAT_QR)}" alt="WeChat QR code">
       ${CFG.WECHAT_NOTE ? `<p class="small">${esc(CFG.WECHAT_NOTE)}</p>` : ''}
-      <button class="btn btn-dark" type="button">Close</button></div>`;
+      <button class="btn btn-ink" type="button">Close</button></div>`;
     const close = () => m.remove();
     m.onclick = e => { if (e.target === m || e.target.tagName === 'BUTTON') close(); };
     document.body.appendChild(m);
@@ -122,43 +132,205 @@
     const due = dueCards().length, learned = learnedCount(L), st = streak();
     const started = Object.keys(state.cards).length;
     const nScenes = LD.scenes.filter(s => !isToolbox(s)).length;
+    const open = s => (state.found[s.id] || []).length < s.words.length;
+    const first = LD.scenes.find(s => s.id === state.desk && open(s)) || LD.scenes.find(open) || LD.scenes[0];
+    setView('home', L);
     $app.innerHTML = `
-      <section class="hero">
-        <div class="level-tabs" role="tablist">${LEVELS.map(n => `<button class="level-tab${n === L ? ' on' : ''}" role="tab" aria-selected="${n === L}" data-level="${n}">HSK ${n}</button>`).join('')}</div>
-        <div class="eyebrow">HSK ${L} · ${levelWords(L)} ${L > 1 ? 'new ' : ''}words · ${nScenes} scenes</div>
-        <div class="syllabus">Follows the new <b>HSK 3.0 syllabus</b> (2025 edition)</div>
-        <h1>Learn Chinese words<br>where they live.</h1>
-        <p>Every word sits inside an everyday scene. Look at the picture, hear it in Alice-Jin's voice, read it in a real sentence, then let smart review bring it back right before you forget.</p>
-        <div class="stats">
-          <div class="stat"><b>${learned}</b><span>HSK ${L} words learned</span></div>
-          <div class="stat"><b>${due}</b><span>due today</span></div>
-          <div class="stat"><b>${st}</b><span>day streak</span></div>
-        </div>
-        <div class="cta-row">
-          ${started ? `<a class="btn btn-primary" href="#/review">${due ? `Review ${due} word${due > 1 ? 's' : ''}` : 'Nothing due — see you later'}</a>`
-                    : `<a class="btn btn-primary" href="#/scene/${LD.scenes[0].id}">Start with Scene 1</a>`}
-          ${groupButton()}
-        </div>
-        ${started ? '' : '<p class="hint">Free. No sign-up. Your progress stays on this device.</p>'}
-      </section>
-      <h2 class="section-title">HSK ${L} · Choose a scene</h2>
-      <div class="scenes">
-        ${LD.scenes.map((s, i) => {
-          const p = sceneProgress(s), n = s.words.length;
-          return `<a class="scene-card" href="#/scene/${s.id}">
-            <img src="${s.image}" alt="${esc(s.en)} illustration" loading="lazy">
-            <div class="meta">
-              <div class="num">${isToolbox(s) ? 'TOOLBOX' : 'SCENE ' + String(i + 1).padStart(2, '0')}</div>
-              <div class="zh">${esc(s.zh)}</div>
-              <div class="en">${esc(s.en)}</div>
-              <div class="bar"><i style="width:${Math.round(p / n * 100)}%"></i></div>
-              <div class="bar-label">${p} / ${n} learned</div>
-            </div></a>`;
-        }).join('')}
+      <div class="home">
+        <section class="intro">
+          <p class="by">Alice-Jin’s</p>
+          <h1>Words in Scenes</h1>
+          <p class="slogan">Press the cat. Out comes a word.</p>
+          <p class="lede">${levelWords(L)} ${L > 1 ? 'new ' : ''}words from HSK ${L}, in ${nScenes} everyday scenes. Follows the new HSK 3.0 word list.</p>
+          <div class="levels" role="tablist">${LEVELS.map(n => `<button class="level${n === L ? ' on' : ''}" role="tab" aria-selected="${n === L}" data-level="${n}"><b>${NUM[n]}</b>HSK ${n}</button>`).join('')}</div>
+          ${started ? `<p class="tally">${learned} of ${levelWords(L)} learned${st > 1 ? `, ${st} days in a row` : ''}. ${due ? `<a href="#/review">Review ${due} word${due > 1 ? 's' : ''} now</a>` : 'Nothing to review right now.'}</p>` : ''}
+        </section>
+        <div class="now"><button type="button" data-step="-1" aria-label="Previous scene">←</button><p id="now"></p><button type="button" data-step="1" aria-label="Next scene">→</button></div>
+        <section class="desk" id="desk">
+          <div class="sheet" id="sheet" role="button" tabindex="0" aria-label="Stamp a word from this scene"></div>
+          <div class="bubble" id="bubble"></div>
+          <p class="pressed" id="pressed"></p>
+        </section>
+        <ol class="toc">
+          ${LD.scenes.map((s, i) => {
+            const n = sceneProgress(s), all = s.words.length;
+            return `<li><a href="#/scene/${s.id}" data-i="${i}"><span class="toc-n">${isToolbox(s) ? '＋' : i + 1}</span><span class="toc-t"><span class="toc-en">${esc(s.en)}</span><span class="toc-zh" lang="zh">${esc(s.zh)}</span></span><span class="toc-now"></span>${pressed(s).length === all ? catMark : ''}${n ? `<span class="toc-p">${n === all ? 'all learned' : `${n}/${all} learned`}</span>` : ''}</a></li>`;
+          }).join('')}
+        </ol>
       </div>`;
-    $app.querySelectorAll('.level-tab').forEach(b => b.onclick = () => {
-      state.level = Number(b.dataset.level); save(); viewHome();
+    $app.querySelectorAll('.level').forEach(b => b.onclick = () => switchLevel(b, Number(b.dataset.level)));
+    setUpDesk(LD.scenes, first);
+  }
+
+  // The new pigment floods the page from the button that was pressed.
+  function switchLevel(btn, L) {
+    if (L === curLevel()) return;
+    const go = () => { state.level = L; save(); viewHome(); };
+    if (reduceMotion()) return go();
+    const r = btn.getBoundingClientRect(), x = r.left + 24, y = r.top + r.height / 2;
+    const f = document.createElement('div'); f.className = 'flood'; f.style.background = INK[L];
+    document.body.appendChild(f);
+    f.animate([{ clipPath: `circle(0 at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)` }], { duration: 480, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' })
+      .onfinish = () => { go(); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).onfinish = () => f.remove(); };
+  }
+
+  // Words the cat has pressed out, per scene: [word id, x, y, rotation, outlined]. Position is a share of the sheet.
+  // "Pressed out" only means seen once. Learned still comes from review.
+  const pressed = s => state.found[s.id] || (state.found[s.id] = []);
+  const CHOPS_SHOWN = 40;
+  function chopEl([id, x, y, rot, line], sheet) {
+    const c = document.createElement('div'), chars = [...WORDS[id].word];
+    c.className = 'chop' + (line ? ' line' : ''); c.style.setProperty('--r', rot + 'deg');
+    c.style.fontSize = (chars.length > 3 ? 30 : chars.length > 1 ? 38 : 52) * Math.min(1, sheet.clientWidth / 420) + 'px';
+    c.innerHTML = chars.map(ch => `<span>${esc(ch)}</span>`).join('');
+    c.dataset.id = id; sheet.appendChild(c);
+    // keep the whole print on the paper
+    const W = sheet.clientWidth, H = sheet.clientHeight, hw = c.offsetWidth / 2 + 8, hh = c.offsetHeight / 2 + 8;
+    c.style.left = Math.max(hw, Math.min(W - hw, x * W)) + 'px'; c.style.top = Math.max(hh, Math.min(H - hh, y * H)) + 'px';
+  }
+  const catMark = `<svg class="toc-cat" viewBox="12 14 48 50" role="img" aria-label="All words pressed out">${CAT_FACE}</svg>`;
+  const bigChop = s => `<div class="big-chop"><svg viewBox="12 14 48 50" aria-hidden="true">${CAT_AWAKE}</svg><b>ALL ${s.words.length}</b></div>`;
+
+  // The cat on the big seal opens its eyes, blinks twice, meows and dozes off again.
+  function wakeCat(big) {
+    if (!big || big.classList.contains('awake')) return;
+    big.classList.add('awake'); setTimeout(() => { if (big.isConnected) meow(); }, reduceMotion() ? 200 : 1350);
+    setTimeout(() => big.classList.remove('awake'), 2900);
+  }
+
+  function setUpDesk(scenes, first) {
+    const desk = document.getElementById('desk'), sheet = document.getElementById('sheet');
+    const bubble = document.getElementById('bubble'), tally = document.getElementById('pressed');
+    const seal = mountSeal(desk, $app.querySelector('h1'), x => bubble.style.setProperty('--tail', Math.max(24, Math.min(desk.clientWidth - 40, x)) + 'px'));
+    const touch = matchMedia('(hover: none)').matches;
+    const toc = $app.querySelector('.toc'), rows = [...toc.querySelectorAll('a')], now = document.getElementById('now');
+    toc.insertAdjacentHTML('beforeend', `<li class="runner" aria-hidden="true"><svg viewBox="12 14 48 50">${CAT_AWAKE}</svg></li>`);
+    const runner = toc.lastElementChild;
+    let scene = null, wanted = null, nap = 0, over = false, finale = 0;
+
+    // Count next to the marked scene, left out where it would push the row onto a second line.
+    function tallyRow() {
+      rows.forEach((r, i) => {
+        const el = r.querySelector('.toc-now'); el.textContent = '';
+        if (scenes[i] !== wanted) return;
+        const h = r.offsetHeight; el.textContent = `${pressed(wanted).length} of ${wanted.words.length}`;
+        if (r.offsetHeight > h) el.textContent = '';
+      });
+    }
+    // The scene on the sheet stays marked in the list, and a small cat runs to it.
+    function mark(s) {
+      const i = scenes.indexOf(s), row = rows[i], from = runner.offsetTop, first = !runner.classList.contains('here');
+      rows.forEach(r => { r.classList.toggle('on', r === row); if (r === row) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current');
+        });
+      tallyRow();
+      const to = row.offsetTop + (row.offsetHeight - runner.offsetHeight) / 2; runner.style.top = to + 'px'; runner.classList.add('here', 'up');
+      clearTimeout(nap); nap = setTimeout(() => runner.classList.remove('up'), 1400);
+      now.innerHTML = `<b>${esc(s.en)}</b> <span lang="zh">${esc(s.zh)}</span>`;
+      if (first) return; tick(i);
+      if (!reduceMotion()) runner.animate([{ transform: `translateY(${from - to}px)` }, { transform: `translate(-9px,${(from - to) * .45}px) rotate(${to > from ? 14 : -14}deg) scale(1.15,.92)`, offset: .5 }, { transform: 'translateY(0) scale(.9,1.12)', offset: .82 }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.4,0,.3,1)' });
+    }
+    function count() {
+      const n = pressed(scene).length, all = scene.words.length;
+      tallyRow();
+      tally.innerHTML = n === all ? `All ${all} pressed out. <a href="#/scene/${scene.id}">Now learn them</a>`
+        : n ? `<b>${n}</b> of ${all} words pressed out` : `${all} words are hiding in this scene`;
+    }
+    function lay(s) {      // picture, earlier stamps, and the big seal if the scene is complete
+      sheet.insertAdjacentHTML('beforeend', `<div class="layer"><div class="lines"><img src="${lineArt(s)}" alt="${esc(s.en)} illustration"></div></div>`);
+      const el = sheet.lastElementChild, mine = pressed(s);
+      mine.slice(-CHOPS_SHOWN).forEach(e => chopEl(e, el));
+      if (mine.length === s.words.length) el.insertAdjacentHTML('beforeend', bigChop(s));
+      scene = s; count(); bubble.className = 'bubble';
+      bubble.innerHTML = `<p class="says">${mine.length === s.words.length ? 'Nothing left in here! Pat my big face.' : 'Press me anywhere on the paper.'}</p>`;
+      return el;
+    }
+
+    function show(s) {
+      if (wanted === s) return; wanted = s; clearTimeout(finale); mark(s);
+      const im = new Image(); im.src = lineArt(s);
+      const ready = im.decode ? im.decode().catch(() => {}) : Promise.resolve();
+      ready.then(() => {
+        if (wanted !== s || !sheet.isConnected) return;
+        if (!scene) return lay(s);
+        seal.press(sheet.clientWidth / 2, sheet.clientHeight / 2, (px, py) => {
+          if (wanted !== s) return;
+          const old = [...sheet.children], el = lay(s), clear = () => old.forEach(o => o.remove());
+          if (reduceMotion()) clear();
+          else el.animate([{ clipPath: `circle(4% at ${px}px ${py}px)` }, { clipPath: `circle(150% at ${px}px ${py}px)` }], { duration: 380, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = clear;
+          if (!over) setTimeout(() => { if (!over) seal.rest(); }, 380);
+        });
+      });
+    }
+
+    function stampWord(x, y) {
+      seal.press(x, y, () => {
+        if (!scene) return;
+        const s = scene, mine = pressed(s), have = new Set(mine.map(e => e[0]));
+        const left = s.words.filter(w => !have.has(w.id));                 // no repeats until every word is out
+        const w = shuffle((left.length ? left : s.words).slice())[0];
+        const layer = sheet.lastElementChild, W = sheet.clientWidth, H = sheet.clientHeight;
+        const entry = [w.id, +(x / W).toFixed(3), +(y / H).toFixed(3), +(Math.random() * 12 - 6).toFixed(1), Math.random() < .35 ? 1 : 0];
+        if (left.length) mine.push(entry); else { mine.splice(mine.findIndex(e => e[0] === w.id), 1); mine.push(entry); }
+        state.desk = s.id; save();
+        knock(); buzz(); seal.nextLabel();
+        layer.querySelectorAll(`.chop[data-id="${w.id}"]`).forEach(c => c.remove()); chopEl(entry, layer);
+        const chops = layer.querySelectorAll('.chop'); if (chops.length > CHOPS_SHOWN) chops[0].remove();
+        if (!reduceMotion()) sheet.animate([{ transform: 'translateY(3px)' }, { transform: 'none' }], { duration: 140 });
+        say(w); count();
+        setTimeout(() => play(wordAudio(w.id)), 120);
+        if (touch) setTimeout(() => seal.rest(), 650);   // no pointer to follow: get out of the way of the print
+        if (left.length === 1) finale = setTimeout(() => {
+          if (scene !== s || !sheet.isConnected) return;
+          seal.press(W / 2, H / 2, () => {
+            if (scene !== s) return;
+            const row = $app.querySelector(`.toc a[data-i="${scenes.indexOf(s)}"]`);
+            if (!row.querySelector('.toc-cat')) row.querySelector('.toc-t').insertAdjacentHTML('afterend', catMark);
+            knock(); buzz(); sheet.lastElementChild.insertAdjacentHTML('beforeend', bigChop(s));
+            if (!reduceMotion()) sheet.animate([{ transform: 'translateY(9px) rotate(.6deg)' }, { transform: 'translateY(-3px)' }, { transform: 'none' }], { duration: 260 });
+            seal.rest(); setTimeout(() => wakeCat(sheet.querySelector('.big-chop')), 350);
+          });
+        }, 1500);
+      });
+    }
+
+    // The cat uses the word it has just pressed out.
+    function say(w) {
+      bubble.className = 'bubble talk';
+      bubble.innerHTML = `<p class="word"><b lang="zh">${esc(w.word)}</b> <span class="py">${esc(w.pinyin)}</span> ${esc(w.en)}</p>
+        <div class="ex">${playBtn(exAudio(w.id), 'Hear the sentence')}<div><div class="ex-zh" lang="zh">${w.ex_zh.split(w.word).map(esc).join(`<mark>${esc(w.word)}</mark>`)}</div><div class="ex-py">${esc(w.ex_py)}</div><div class="ex-en">${esc(w.ex_en)}</div></div></div>`;
+      if (!reduceMotion()) bubble.animate([{ transform: 'translateY(-8px) scale(.97)' }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+    }
+    bubble.onclick = e => { const b = bubble.querySelector('.play'); if (b && !e.target.closest('.play')) play(b.dataset.src, b); };
+
+    const at = e => { const r = desk.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    sheet.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { over = true; seal.moveTo(...at(e)); } });
+    sheet.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !sheet.querySelector('.awake')) seal.moveTo(...at(e)); });
+    sheet.addEventListener('pointerleave', () => { over = false; seal.rest(); });
+    sheet.addEventListener('click', e => {
+      const big = sheet.querySelector('.big-chop'), r = big && big.getBoundingClientRect();
+      if (r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { seal.rest(); return wakeCat(big); }
+      stampWord(...at(e));
     });
+    sheet.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault();
+      stampWord(sheet.clientWidth * (.2 + Math.random() * .6), sheet.clientHeight * (.2 + Math.random() * .6));
+    });
+    // On the way from the list to the paper the pointer crosses other rows: don't let those take over.
+    let timer = 0, trail = [];
+    toc.addEventListener('pointermove', e => { trail.push([e.clientX, e.clientY, e.timeStamp]); trail = trail.filter(p => e.timeStamp - p[2] < 140); });
+    rows.forEach(a => {
+      const s = scenes[a.dataset.i];
+      a.addEventListener('pointerenter', e => {
+        if (e.pointerType !== 'mouse') return;
+        const p = trail[0], leaving = p && e.clientX - p[0] > 12 && e.clientX - p[0] > Math.abs(e.clientY - p[1]) * .5;
+        clearTimeout(timer); timer = setTimeout(() => show(s), leaving ? 420 : 60);
+      });
+      a.addEventListener('pointerleave', () => clearTimeout(timer));
+      a.addEventListener('focus', () => { if (a.matches(':focus-visible')) show(s); });
+    });
+    $app.querySelectorAll('.now button').forEach(b => b.onclick = () => show(scenes[(scenes.indexOf(wanted) + Number(b.dataset.step) + scenes.length) % scenes.length]));
+    show(first);
+    if (!touch) setTimeout(() => scenes.forEach(s => { new Image().src = lineArt(s); }), 1200);
   }
 
   function viewScene(id) {
@@ -168,27 +340,28 @@
     const LS = DATA[s.level].scenes;
     const idx = LS.indexOf(s);
     const inReview = s.words.every(w => state.cards[w.id]);
+    const got = sceneProgress(s);
+    setView('scene', s.level);
     $app.innerHTML = `
       <a class="back" href="#/">← All HSK ${s.level} scenes</a>
       <div class="scene-head">
-        <img src="${s.image}" alt="${esc(s.en)} illustration">
         <div>
-          <div class="eyebrow">HSK ${s.level} · ${isToolbox(s) ? 'Grammar toolbox' : 'Scene ' + String(idx + 1).padStart(2, '0')}</div>
-          <h1>${esc(s.zh)}</h1>
-          <div class="en">${esc(s.en)}</div>
-          <p class="count">${s.words.length} words · tap a word to see it in a sentence</p>
-          ${inReview ? `<a class="btn btn-dark" href="#/review">In your review ✓ Go review</a>`
-                     : `<button class="btn btn-primary" id="addScene">Add these ${s.words.length} words to my review</button>`}
+          <h1 lang="zh">${esc(s.zh)}</h1>
+          <p class="en">${esc(s.en)}</p>
+          <p class="count">${s.words.length} words. ${got ? `You know ${got}.` : 'Tap one to see it in a sentence.'} ${got === s.words.length ? '' : 'The picture fills with colour as you learn them.'}</p>
+          ${inReview ? `<a class="btn btn-ink" href="#/review">Review these words</a>`
+                     : `<button class="btn btn-ink" id="addScene">${s.words.some(w => state.cards[w.id]) ? 'Add the other' : 'Learn these'} ${s.words.filter(w => !state.cards[w.id]).length} words</button>`}
         </div>
+        ${print(s, 'big', got / s.words.length)}
       </div>
       <div class="words">
         ${s.words.map(w => {
           const c = state.cards[w.id];
-          const tag = !c ? '' : c.reps > 0 ? 'learned' : 'to learn';
+          const tag = !c ? '' : c.reps > 0 ? '<i class="mark">learned</i>' : 'to learn';
           return `<div class="word" data-id="${w.id}">
             <div class="word-row" role="button" tabindex="0">
               ${playBtn(wordAudio(w.id), 'Play ' + w.word)}
-              <div><div class="w-zh">${esc(w.word)}</div><div class="w-py">${esc(w.pinyin)}</div></div>
+              <div><div class="w-zh"><span lang="zh">${esc(w.word)}</span></div><div class="w-py">${esc(w.pinyin)}</div></div>
               <div class="w-en"><span class="pos">${esc(w.pos)}</span>${esc(w.en)}</div>
               <div class="w-state">${tag}</div>
             </div>
@@ -201,8 +374,8 @@
         }).join('')}
       </div>
       <div class="cta-row" style="margin-top:24px">
-        ${idx > 0 ? `<a class="btn btn-ghost" href="#/scene/${LS[idx - 1].id}">← ${esc(LS[idx - 1].en)}</a>` : ''}
-        ${idx < LS.length - 1 ? `<a class="btn btn-ghost" href="#/scene/${LS[idx + 1].id}">${esc(LS[idx + 1].en)} →</a>` : ''}
+        ${idx > 0 ? `<a class="btn btn-line" href="#/scene/${LS[idx - 1].id}">← ${esc(LS[idx - 1].en)}</a>` : ''}
+        ${idx < LS.length - 1 ? `<a class="btn btn-line" href="#/scene/${LS[idx + 1].id}">${esc(LS[idx + 1].en)} →</a>` : ''}
       </div>`;
     const add = document.getElementById('addScene');
     if (add) add.onclick = () => {
@@ -227,7 +400,7 @@
       <p>Leave your email and Alice-Jin will send you a short weekly reminder to review — plus new scenes when they're ready. No spam, unsubscribe any time.</p>
       <input type="email" id="emailInput" placeholder="you@example.com" autocomplete="email" required>
       <div class="err" id="emailErr"></div>
-      <button class="btn btn-primary" type="submit">Start reviewing</button>
+      <button class="btn btn-ink" type="submit">Start reviewing</button>
       ${CFG.EMAIL_REQUIRED ? '' : '<button class="linkbtn later" type="button" id="emailLater">Not now</button>'}
     </form>`;
     m.hidden = false;
@@ -253,8 +426,9 @@
     session = { queue: ids.map(id => ({ id })), total: ids.length, done: 0, correct: 0 };
   }
   function viewReview() {
+    setView('review', curLevel());
     if (!Object.keys(state.cards).length) {
-      $app.innerHTML = `<div class="empty"><p>You haven't added any words yet.</p><a class="btn btn-primary" href="#/scene/${DATA[curLevel()].scenes[0].id}">Start with Scene 1</a></div>`;
+      $app.innerHTML = `<div class="empty"><p>You haven't added any words yet.</p><a class="btn btn-ink" href="#/scene/${DATA[curLevel()].scenes[0].id}">Start with Scene 1</a></div>`;
       return;
     }
     if (needEmail()) { $app.innerHTML = ''; return askEmail(viewReview); }
@@ -263,7 +437,7 @@
       const next = Object.values(state.cards).reduce((a, c) => (!a || c.due < a) ? c.due : a, null);
       $app.innerHTML = `<div class="empty"><p>All caught up! Nothing to review right now.</p>
         ${next ? `<p>Next review: ${next.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</p>` : ''}
-        <a class="btn btn-ghost" href="#/">Add another scene</a></div>`;
+        <a class="btn btn-line" href="#/">Add another scene</a></div>`;
       return;
     }
     nextQuestion();
@@ -317,7 +491,8 @@
     item.type = type;
     window.scrollTo(0, 0);
     const head = `<div class="progress"><span>${session.done} / ${session.total}</span><div class="bar"><i style="width:${session.done / session.total * 100}%"></i></div><a class="back" href="#/">Exit</a></div>`;
-    const thumb = `<img class="thumb" src="${scene.image}" alt=""><div class="scene-tag">${esc(scene.zh)} · ${esc(scene.en)}</div>`;
+    setView('review', scene.level);
+    const thumb = `${print(scene, 'thumb')}<div class="scene-tag">${esc(scene.zh)} · ${esc(scene.en)}</div>`;
     const answer = `<div class="answer">
         <div style="display:flex;gap:10px;align-items:center">${playBtn(wordAudio(w.id), 'Play word')}
           <div><span class="w-zh">${esc(w.word)}</span> <span class="w-py">${esc(w.pinyin)}</span><div class="w-en"><span class="pos">${esc(w.pos)}</span>${esc(w.en)}</div></div></div>
@@ -330,7 +505,7 @@
       $app.innerHTML = `<div class="review">${head}<div class="deck"><i class="deck-b"></i><i class="deck-b deck-b2"></i><div class="qcard enter"><div class="stamp" aria-hidden="true"></div>${thumb}
         <div class="q-prompt">${isNew ? 'New word — look, listen, then rate how well you know it' : 'Do you remember what this means?'}</div>
         <div class="big-zh">${esc(w.word)}</div>
-        <div id="reveal">${isNew ? '' : `<button class="btn btn-dark" id="showBtn" style="margin-top:14px">Show answer</button>`}</div>
+        <div id="reveal">${isNew ? '' : `<button class="btn btn-ink" id="showBtn" style="margin-top:14px">Show answer</button>`}</div>
         <div id="ans" ${isNew ? '' : 'hidden'}>${answer}${rateButtons(c)}</div>
       </div></div></div>`;
       play(wordAudio(w.id));
@@ -357,10 +532,10 @@
       $app.querySelectorAll('.choice').forEach(b => b.onclick = () => {
         if (item.answered) return; item.answered = true;
         const ok = b.dataset.id === w.id;
-        b.classList.add(ok ? 'right' : 'wrong');
+        b.classList.add(ok ? 'right' : 'wrong'); if (ok) { knock(); buzz(); }
         $app.querySelector(`.choice[data-id="${w.id}"]`).classList.add('right');
         const after = document.getElementById('after');
-        after.innerHTML = answer + `<button class="btn btn-dark" id="nextBtn" style="margin-top:16px">Next</button>`;
+        after.innerHTML = answer + `<button class="btn btn-ink" id="nextBtn" style="margin-top:16px">Next</button>`;
         after.hidden = false;
         play(ok ? exAudio(w.id) : wordAudio(w.id));
         document.getElementById('nextBtn').onclick = () => { if (item.rated) return; item.rated = true; flyOut(item, ok ? F.Rating.Good : F.Rating.Again); };
@@ -392,7 +567,7 @@
   const RATING_OF = { left: F.Rating.Again, down: F.Rating.Hard, up: F.Rating.Good, right: F.Rating.Easy };
   const NAME = { [F.Rating.Again]: 'Again', [F.Rating.Hard]: 'Hard', [F.Rating.Good]: 'Good', [F.Rating.Easy]: 'Easy' };
   const DIR = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
-  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function reduceMotion() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
   function setStamp(card, rating, strength) {
     const st = card.querySelector('.stamp'); if (!st) return;
@@ -537,13 +712,13 @@
     const st = streak();
     const today = (state.days[todayKey()] || { words: [] }).words.length;
     $app.innerHTML = `<div class="review done center">
-      <h1>Well done!</h1>
-      <p>${session.total} card${session.total > 1 ? 's' : ''} reviewed · ${today} word${today === 1 ? '' : 's'} today · ${st}-day streak</p>
-      <img class="share-preview" id="sharePreview" alt="Your progress card">
+      <h1>That’s all for now.</h1>
+      <p>You reviewed ${session.total} card${session.total > 1 ? 's' : ''}. ${st > 1 ? `That makes ${st} days in a row.` : ''}</p>
+      <img class="share-preview" id="sharePreview" alt="Your progress card" width="1080" height="1350">
       <div class="cta-row">
-        <button class="btn btn-primary" id="shareBtn">Share my progress</button>
+        <button class="btn btn-ink" id="shareBtn">Share my progress</button>
         ${groupButton()}
-        <a class="btn btn-ghost" href="#/">Back to scenes</a>
+        <a class="btn btn-line" href="#/">Back to scenes</a>
       </div></div>`;
     const lastScene = sceneOf(Object.keys(state.cards).filter(id => WORDS[id]).sort((a, b) => (state.cards[b].last_review || 0) - (state.cards[a].last_review || 0))[0]);
     const L = lastScene ? lastScene.level : curLevel(), learned = learnedCount(L), total = levelWords(L);
@@ -567,24 +742,28 @@
     return new Promise(resolve => {
       const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       const g = cv.getContext('2d');
-      g.fillStyle = '#FBF8F3'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#FFFFFF'; g.fillRect(60, 60, W - 120, H - 120);
+      const ink = INK[L], rgb = [1, 3, 5].map(i => parseInt(ink.slice(i, i + 2), 16));
+      g.fillStyle = ink; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#FFFFFF'; g.fillRect(70, 70, W - 140, 860);
       const img = new Image();
       img.onload = img.onerror = () => {
-        if (img.naturalWidth) g.drawImage(img, 240, 120, 600, 600);
-        g.textAlign = 'center';
-        g.fillStyle = '#C0392B'; g.font = '500 30px "EB Garamond", Georgia, serif';
-        g.fillText(`H S K   ${L}   ·   S C E N E S`, W / 2, 790);
-        g.fillStyle = '#1A0E06'; g.font = 'italic 500 96px "EB Garamond", Georgia, serif';
-        g.fillText(`Day ${st}`, W / 2, 900);
-        g.font = '600 46px "Noto Serif SC", serif';
-        g.fillText(`${learned} / ${total} words learned`, W / 2, 985);
-        g.fillStyle = '#8A6A50'; g.font = '36px "Noto Serif SC", serif';
-        g.fillText(today ? `今天复习了 ${today} 个词` : '每天一点点', W / 2, 1050);
-        g.fillStyle = '#B09070'; g.font = 'italic 34px "EB Garamond", Georgia, serif';
-        g.fillText('Learning Chinese with Alice-Jin', W / 2, 1160);
-        g.font = '28px -apple-system, sans-serif';
-        g.fillText(location.host + location.pathname.replace(/index\.html$/, ''), W / 2, 1210);
+        if (img.naturalWidth) {
+          g.drawImage(img, 160, 120, 760, 760);
+          const px = g.getImageData(160, 120, 760, 760), d = px.data;    // one ink, like the site
+          for (let i = 0; i < d.length; i += 4) {
+            const v = Math.min(1, Math.max(0, ((d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255 - .5) * 1.25 + .58));
+            for (let k = 0; k < 3; k++) d[i + k] = rgb[k] + (255 - rgb[k]) * v;
+          }
+          g.putImageData(px, 160, 120);
+        }
+        const sans = '"Bricolage Grotesque", -apple-system, sans-serif', zh = '"Noto Serif SC", "Songti SC", serif';
+        g.fillStyle = '#FFFFFF'; g.textAlign = 'left';
+        g.font = `800 130px ${sans}`; g.fillText(`Day ${st}`, 70, 1085);
+        g.font = `600 44px ${sans}`; g.fillText(`${learned} of ${total} HSK ${L} words`, 74, 1155);
+        g.font = `500 32px ${sans}`; g.fillText('Learning Chinese with Alice-Jin', 74, 1235);
+        g.fillText(location.host + location.pathname.replace(/index\.html$/, ''), 74, 1280);
+        g.save(); g.translate(905, 1115); g.rotate(-.06); g.fillRect(-95, -95, 190, 190);
+        g.fillStyle = ink; g.textAlign = 'center'; g.font = `900 78px ${zh}`; g.fillText('场景', 0, -12); g.fillText('学词', 0, 72); g.restore();
         cv.toBlob(resolve, 'image/png');
       };
       img.src = scene ? scene.image : '';
@@ -608,7 +787,7 @@
   if (CFG.WECHAT_QR) document.getElementById('groupLine').hidden = false;
   if (CFG.CONTACT_EMAIL) {
     const cl = document.getElementById('contactLink');
-    cl.href = 'mailto:' + CFG.CONTACT_EMAIL + '?subject=' + encodeURIComponent('HSK in Scenes');
+    cl.href = 'mailto:' + CFG.CONTACT_EMAIL + '?subject=' + encodeURIComponent('Words in Scenes');
     cl.textContent = 'Contact me (' + CFG.CONTACT_EMAIL + ')';
     document.getElementById('contactLine').hidden = false;
   }
