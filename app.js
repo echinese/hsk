@@ -70,8 +70,7 @@
     document.body.dataset.view = view; document.body.dataset.level = L;
     document.querySelector('meta[name=theme-color]').content = view === 'home' ? INK[L] : '#FFFFFF';
   }
-  // An illustration printed in one ink. Its real colours come in as the scene's words are learned.
-  const print = (s, cls = '', colour = 0) => `<div class="print ${cls}"><img src="${s.image}" alt="${esc(s.en)} illustration">${colour ? `<img class="colour" src="${s.image}" alt="" style="opacity:${colour}">` : ''}</div>`;
+  const print = (s, cls = '') => `<div class="print ${cls}"><img src="${s.image}" alt="${esc(s.en)} illustration"></div>`;
   const lineArt = s => s.image.replace('img/', 'img/line/');   // black lines only: on the home sheet, colour belongs to the stamps
   const isToolbox = s => /grammar$/.test(s.id);
   function streak() {
@@ -424,11 +423,11 @@
         <div>
           <h1 lang="zh">${esc(s.zh)}</h1>
           <p class="en">${esc(s.en)}</p>
-          <p class="count">${s.words.length} words. ${got ? `You know ${got}.` : 'Tap one to see it in a sentence.'} ${got === s.words.length ? '' : 'The picture fills with colour as you learn them.'}</p>
+          <p class="count">${s.words.length} words. ${got ? `You know ${got}.` : 'Tap one to see it in a sentence.'}</p>
           ${inReview ? `<a class="btn btn-ink" href="#/review">Review these words</a>`
                      : `<button class="btn btn-ink" id="addScene">${s.words.some(w => state.cards[w.id]) ? 'Add the other' : 'Learn these'} ${s.words.filter(w => !state.cards[w.id]).length} words</button>`}
         </div>
-        ${print(s, 'big', got / s.words.length)}
+        ${print(s, 'big')}
       </div>
       <div class="words">
         ${s.words.map(w => {
