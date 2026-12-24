@@ -164,8 +164,8 @@
     $app.innerHTML = `
       <div class="home">
         <section class="intro">
-          <h1>Learn Chinese words in scenes</h1>
-          <p class="sub">Free HSK 1–3 vocabulary from Alice-Jin. Pick a level and start.</p>
+          <h1>Pick a scene. Learn its words.</h1>
+          <p class="sub">Free HSK 1–3 Chinese vocabulary, from Alice-Jin.</p>
           <button type="button" class="ask" id="ask"><svg viewBox="12 14 48 50" aria-hidden="true">${CAT_FACE}</svg><span class="ask-t">Press the cat. Out comes a word.</span><span class="ask-go">Try it ↓</span></button>
           ${fan(L)}
         </section>
