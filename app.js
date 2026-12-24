@@ -68,7 +68,7 @@
   const NUM = { 1: '一', 2: '二', 3: '三' };
   function setView(view, L) {
     document.body.dataset.view = view; document.body.dataset.level = L;
-    document.querySelector('meta[name=theme-color]').content = view === 'home' ? INK[L] : '#FFFFFF';
+    document.querySelector('meta[name=theme-color]').content = view === 'home' ? '#FAF9F5' : '#FFFFFF';
   }
   const print = (s, cls = '') => `<div class="print ${cls}"><img src="${s.image}" alt="${esc(s.en)} illustration"></div>`;
   const lineArt = s => s.image.replace('img/', 'img/line/');   // black lines only: on the home sheet, colour belongs to the stamps
@@ -136,25 +136,38 @@
   document.addEventListener('click', e => { if (e.target.closest('.js-group')) state.email || !CFG.KIT_FORM_ID ? showWeChat() : askEmail(); });
 
   // ---------- views ----------
-  // The slogan is a sticker cut out along its letters, printed in grainy ink. textLength keeps the cut in place whatever font has loaded.
-  const STICKER_TEXT = 'x="16" y="42" textLength="428" lengthAdjust="spacingAndGlyphs"';
-  const STICKER = `<p class="slogan"><svg viewBox="0 0 460 64" role="img" aria-label="Press the cat. Out comes a word.">
-    <pattern id="specks" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M11.3 5.0h.01M19.0 7.4h.01M3.2 19.3h.01M44.1 38.4h.01M36.7 10.7h.01M25.8 13.3h.01M8.3 5.1h.01M10.3 44.5h.01M39.8 38.7h.01M38.4 9.3h.01M14.9 30.1h.01M35.1 41.0h.01M42.2 4.2h.01M29.1 32.2h.01M24.3 8.5h.01M22.7 4.3h.01M44.9 41.5h.01M26.3 14.4h.01M43.6 27.5h.01M42.4 40.7h.01M24.4 19.9h.01M28.7 20.7h.01M7.7 14.6h.01M39.0 2.1h.01M2.2 30.1h.01M13.5 25.7h.01M22.6 16.5h.01M47.9 9.4h.01M19.8 9.7h.01M30.4 13.3h.01M17.1 35.9h.01M15.4 26.8h.01M43.4 4.8h.01M3.0 11.0h.01M36.7 29.5h.01M11.4 15.9h.01M8.5 22.0h.01M2.1 33.5h.01M43.0 45.8h.01M35.3 46.1h.01M0.9 13.9h.01M46.4 37.2h.01M19.7 45.3h.01M29.8 39.3h.01M14.1 9.2h.01M21.3 6.5h.01M18.3 46.2h.01M15.9 0.5h.01M2.2 8.1h.01M37.6 17.4h.01M13.9 4.7h.01M47.1 20.3h.01M10.0 2.8h.01M2.7 8.1h.01M32.5 7.2h.01M2.0 23.6h.01M12.0 47.9h.01M5.9 25.4h.01M37.1 19.6h.01M47.4 22.9h.01M11.6 19.7h.01M1.8 20.2h.01M11.9 42.7h.01M39.9 23.9h.01M1.5 12.2h.01M11.6 10.0h.01M11.1 41.7h.01M6.8 2.5h.01M44.5 27.1h.01M47.5 19.3h.01M43.2 31.4h.01M38.0 35.7h.01M23.7 4.5h.01M10.1 41.9h.01M43.2 44.4h.01M16.2 31.5h.01M38.4 30.8h.01M39.1 25.3h.01M31.4 32.9h.01M12.9 44.3h.01M45.9 3.6h.01M46.6 46.2h.01M32.1 2.1h.01M43.2 6.1h.01M46.5 32.0h.01M2.9 8.0h.01M30.5 27.3h.01M35.8 44.5h.01M10.5 0.2h.01M44.3 0.6h.01M42.1 5.6h.01M38.9 37.6h.01M42.1 26.4h.01M42.2 9.7h.01M32.2 15.9h.01M42.8 37.1h.01M22.6 25.3h.01M1.3 1.6h.01M28.5 23.5h.01M41.5 29.2h.01M6.7 17.4h.01M36.8 25.1h.01M0.5 40.2h.01M39.7 4.1h.01M26.1 18.3h.01M37.8 14.9h.01M11.2 23.4h.01M46.4 4.6h.01M5.5 29.8h.01M42.5 24.6h.01M20.8 41.2h.01M37.3 3.2h.01M42.3 9.4h.01M14.5 40.1h.01M20.3 38.3h.01M8.0 42.0h.01M8.5 7.2h.01M23.7 16.3h.01M26.0 43.4h.01M34.1 0.3h.01M15.0 26.2h.01M23.4 34.3h.01M23.2 3.6h.01M11.8 40.7h.01M17.1 36.8h.01M47.3 30.1h.01M32.5 29.3h.01M15.0 43.8h.01M22.4 43.7h.01M14.7 41.6h.01M37.8 29.4h.01M21.2 6.8h.01M37.0 17.4h.01M31.8 6.4h.01M4.0 6.9h.01M38.8 8.5h.01M43.3 17.9h.01M27.6 16.8h.01M29.8 4.5h.01M19.3 44.9h.01M8.6 31.4h.01M15.7 14.4h.01M1.1 1.0h.01M45.6 39.8h.01M38.5 38.7h.01M45.8 7.6h.01M28.0 23.8h.01M27.5 45.0h.01M36.5 46.5h.01M5.6 31.3h.01"/></pattern>
-    <path class="cut" d="M22 33H438"/><text class="cut" ${STICKER_TEXT}>Press the cat. Out comes a word.</text><text class="ink" ${STICKER_TEXT}>Press the cat. Out comes a word.</text><text fill="url(#specks)" ${STICKER_TEXT}>Press the cat. Out comes a word.</text></svg></p>`;
+  // Five ways in, fanned out like a hand of cards: a first step, the three levels, and the words waiting for review.
+  const LEVEL_CARDS = {
+    1: { img: 'img/s07.webp', text: 'Greetings, family, food' },
+    2: { img: 'img/h2-s04.webp', text: 'School, hobbies, getting around town' },
+    3: { img: 'img/h3-s07.webp', text: 'Work, health, everyday life' },
+  };
+  function fan(L) {
+    const due = dueCards().length, st = streak();
+    const card = (attrs, tint, art, title, text, more) => `<li><button type="button" class="card" ${attrs} style="--tint:${tint}"><span class="card-art"><span>${art}</span></span><span class="card-t">${title}</span><span class="card-d">${text}</span>${more}</button></li>`;
+    const pic = src => `<img src="${src}" alt="">`;
+    return `<ul class="fan">
+      ${card('data-start', '#F0D3C4', pic('img/s01.webp'), 'New to Chinese?', 'Start by saying hello', '<span class="card-go">Greetings →</span>')}
+      ${LEVELS.map(n => {
+        const got = learnedCount(n), all = levelWords(n);
+        return card(`data-level="${n}" aria-pressed="${n === L}"`, `color-mix(in srgb, ${INK[n]} 24%, #fff)`, pic(LEVEL_CARDS[n].img), 'HSK ' + n, LEVEL_CARDS[n].text, `<span class="card-n">${got ? `${got} of ${all} learned` : `${all} words`}</span>`);
+      }).join('')}
+      ${card('data-review', '#E3DFD2', `<svg viewBox="12 14 48 50" aria-hidden="true">${CAT_FACE}</svg>`, 'Review', due ? `${due} ${due === 1 ? 'word is' : 'words are'} waiting for you` : 'Words you learn come back here', st > 1 ? `<span class="card-n">${st} days in a row</span>` : '')}
+    </ul>`;
+  }
+  let parked = [];      // where a card was clicked: the page then scrolls the list under a pointer that has not moved
   function viewHome() {
     const L = curLevel(), LD = DATA[L];
-    const learned = learnedCount(L), st = streak();
     const open = s => (state.found[s.id] || []).length < s.words.length;
     const first = LD.scenes.find(s => s.id === state.desk && open(s)) || LD.scenes.find(open) || LD.scenes[0];
     setView('home', L);
     $app.innerHTML = `
       <div class="home">
         <section class="intro">
-          <p class="by">Alice-Jin’s</p>
-          <h1>Words in Scenes</h1>
-          ${STICKER}
-          <div class="levels" role="tablist">${LEVELS.map(n => `<button class="level${n === L ? ' on' : ''}" role="tab" aria-selected="${n === L}" data-level="${n}"><b>${NUM[n]}</b>HSK ${n}</button>`).join('')}</div>
-          ${learned ? `<p class="tally">${learned} of ${levelWords(L)} learned${st > 1 ? `, ${st} days in a row` : ''}</p>` : ''}
+          <h1>What do you want to say?</h1>
+          <p class="sub">Free HSK words in everyday scenes, from Alice-Jin.</p>
+          <button type="button" class="ask" id="ask"><svg viewBox="12 14 48 50" aria-hidden="true">${CAT_FACE}</svg><span class="ask-t">Press the cat. Out comes a word.</span><span class="ask-go">Try it ↓</span></button>
+          ${fan(L)}
         </section>
         <div class="now"><button type="button" data-step="-1" aria-label="Previous scene">←</button><p id="now"></p><button type="button" data-step="1" aria-label="Next scene">→</button></div>
         <section class="desk" id="desk">
@@ -171,20 +184,13 @@
           }).join('')}
         </ol>
       </div>`;
-    $app.querySelectorAll('.level').forEach(b => b.onclick = () => switchLevel(b, Number(b.dataset.level)));
+    const toDesk = () => { const now = $app.querySelector('.now'); (now.offsetParent ? now : document.getElementById('desk')).scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' }); };
+    const openLevel = (n, scene, e) => { state.level = n; if (scene) state.desk = scene; save(); parked = [e.clientX, e.clientY]; const y = scrollY; viewHome(); window.scrollTo(0, y); toDesk(); };
+    document.getElementById('ask').onclick = toDesk;
+    $app.querySelector('[data-start]').onclick = e => openLevel(1, 's01', e);
+    $app.querySelector('[data-review]').onclick = () => { location.hash = '#/review'; };
+    $app.querySelectorAll('.card[data-level]').forEach(b => b.onclick = e => openLevel(Number(b.dataset.level), '', e));
     setUpDesk(LD.scenes, first);
-  }
-
-  // The new pigment floods the page from the button that was pressed.
-  function switchLevel(btn, L) {
-    if (L === curLevel()) return;
-    const go = () => { state.level = L; save(); viewHome(); };
-    if (reduceMotion()) return go();
-    const r = btn.getBoundingClientRect(), x = r.left + 24, y = r.top + r.height / 2;
-    const f = document.createElement('div'); f.className = 'flood'; f.style.background = INK[L];
-    document.body.appendChild(f);
-    f.animate([{ clipPath: `circle(0 at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${x}px ${y}px)` }], { duration: 480, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' })
-      .onfinish = () => { go(); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).onfinish = () => f.remove(); };
   }
 
   // Words the cat has pressed out, per scene: [word id, x, y, rotation, outlined]. Position is a share of the sheet.
@@ -399,7 +405,7 @@
     rows.forEach(a => {
       const s = scenes[a.dataset.i];
       a.addEventListener('pointerenter', e => {
-        if (e.pointerType !== 'mouse') return;
+        if (e.pointerType !== 'mouse' || Math.hypot(e.clientX - parked[0], e.clientY - parked[1]) < 2) return;
         const p = trail[0], leaving = p && e.clientX - p[0] > 12 && e.clientX - p[0] > Math.abs(e.clientY - p[1]) * .5;
         clearTimeout(timer); timer = setTimeout(() => show(s), leaving ? 420 : 60);
       });
