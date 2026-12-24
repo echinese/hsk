@@ -274,7 +274,7 @@ mark { background: var(--ink); color: #fff; padding: 0 3px 1px; margin: 0 1px; }
 @media (max-width: 520px) {
   .topbar { padding: 14px 18px; } main { padding: 0 18px 40px; } .foot { padding: 24px 18px 40px; }
   .brand-en { display: none; }
-  .intro h1 { font-size: min(44px, 8.7vw); } .sub { font-size: 16px; margin: 10px 0 20px; }
+  .intro h1 { font-size: min(38px, 7.2vw); } .sub { font-size: 16px; margin: 10px 0 20px; }
   .ask { padding: 7px 8px 7px 14px; gap: 10px; } .ask-t { font-size: min(15.5px, 4vw); line-height: 1.2; } .ask-go { font-size: 15px; padding: 9px 14px 10px; } .ask svg { width: 28px; height: 30px; }
   .fan { margin-inline: -18px; padding-inline: 18px; scroll-padding: 18px; }
   .score { width: 82px; padding: 7px 8px 6px 6px; } .score p { font-size: 14px; } .score b { font-size: 25px; } .score i { height: 6px; margin: 4px 0 3px; } .score small { font-size: 12px; }
